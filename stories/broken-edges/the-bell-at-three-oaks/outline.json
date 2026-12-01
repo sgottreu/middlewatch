@@ -1,0 +1,172 @@
+{
+  "title": "The Bell at Three Oaks",
+  "genre": "fantasy",
+  "subgenre": "portal",
+  "tropes": [
+    "The cost written on the body",
+    "What the old world knew",
+    "Found family"
+  ],
+  "bible_conflict": null,
+  "logline": "Sent north to learn whether a village at the Stillwinter's edge can be mapped safely, a Tollgate record-keeper loses nearly a day proving that it cannot, and finds the proof worth more than the safe route he failed to bring home.",
+  "promise": "A visible, permanent toll for crossing into slowed time, a pre-Cataclysm record that genuinely helps navigate it, and a wary village that ends the story bound to the collectors by more than a contract.",
+  "setting": "Redfield, a farming village split by a chasm in the northern Riven Plains, at the edge of the Stillwinter's creeping frost line, in late autumn about twenty years after the Cataclysm",
+  "target_words": 4500,
+  "cast": [
+    {
+      "name": "Tobias Finch",
+      "role": "protagonist",
+      "age": 25,
+      "gender": "male",
+      "station": "Tollgate record-keeper and collector",
+      "want": "to prove the collectors' records can be trusted by documenting the Stillwinter's edge properly, whatever it costs",
+      "appearance": "average size and build, hair a little long, curling around his ears",
+      "dress": "long road jacket against dust and rain",
+      "voice_note": "careful and precise, asks questions in twos to be sure he heard right",
+      "recurring": true
+    },
+    {
+      "name": "Tess Ridley",
+      "role": "supporting",
+      "age": 36,
+      "gender": "female",
+      "station": "trader and collector",
+      "want": "to learn plainly whether the route is worth a trader's risk, and to keep travelling without ever hauling cargo again",
+      "appearance": "blonde hair going slightly brown, worn in a ponytail",
+      "dress": "neckerchief and road jacket",
+      "voice_note": "blunt and dry, quick to cut a long argument short",
+      "recurring": true
+    },
+    {
+      "name": "Marta Brae",
+      "role": "supporting",
+      "age": 70,
+      "gender": "female",
+      "station": "elder and keeper of Redfield's well-rota and old records",
+      "want": "to protect Redfield from repeating a loss she has already suffered once",
+      "appearance": "A small, stooped woman of about seventy with sharp eyes and white hair in a tight knot.",
+      "dress": "A thick wool shawl over a plain dress, a ring of household keys at her waist.",
+      "voice_note": "clipped when guarded, softer and slower when she finally explains herself"
+    },
+    {
+      "name": "Rafe Carden",
+      "role": "supporting",
+      "age": 23,
+      "gender": "male",
+      "station": "young Redfield farmer, the only villager to have entered the frost line and returned",
+      "want": "to be of real use to Redfield without ever crossing the line that marked him",
+      "appearance": "A lean young man of twenty-three with sandy hair, two fingers on his right hand locked in a slight curl, pale and cold to the touch though the rest of him is sun-browned.",
+      "dress": "Patched work clothes, a leather glove worn on the right hand even in warm weather.",
+      "voice_note": "quiet, answers slowly as if checking each word first"
+    }
+  ],
+  "chapters": [
+    {
+      "n": 1,
+      "title": "The Rope Bridge at Redfield",
+      "beats": [
+        "Tobias Finch and Tess Ridley cross a rope-and-plank bridge over a chasm into Redfield, a Riven Plains farming village, on a scouting trip Matthias Kettering is paying for toward the Stillwinter.",
+        "They present themselves to Marta Brae, the village elder who keeps Redfield's records and well-rota, and ask about the frost line said to creep over the northern fields some nights.",
+        "Marta confirms it, adding that this year the line has crept farther than she remembers, and that certain rows of barley stand green far past when they should have rotted.",
+        "When Tess asks if anyone from Redfield has gone in and come back, Marta answers in the clipped way of someone guarding an old grief rather than simple caution.",
+        "Marta names Rafe Carden, a young farmer who went in as a boy and still carries a mark from it, and tells them he, not she, is the one to ask."
+      ],
+      "target_words": 560
+    },
+    {
+      "n": 2,
+      "title": "The Mark on Rafe's Hand",
+      "beats": [
+        "Tobias and Tess find Rafe Carden mending a fence nearer the northern fields than the other farmers keep their work.",
+        "Rafe shows them two fingers on his right hand, permanently curled and cold, left from the day at age nine he chased a stray lamb into the fog.",
+        "He explains that inside the mist he found something half-buried in frost that caught the light like metal, and the instant he closed his hand around it his fingers locked stiff and would not open.",
+        "He admits he dropped it and ran, and cannot say what it was or exactly where he left it, only that it was heavier than its size and the cold came off it rather than the air.",
+        "Rafe agrees to guide them partway at first light, on condition they turn back the moment he says so, and warns them the line no longer sits where old maps, or his memory, put it."
+      ],
+      "target_words": 560
+    },
+    {
+      "n": 3,
+      "title": "The Bell at Three Oaks",
+      "beats": [
+        "At dawn, Marta brings out a cracked journal that belonged to her grandmother, with an entry about a chapel bell at a crossing called Three Oaks, once rung to mark noon for harvest crews.",
+        "Tobias copies the entry and proposes using the bell, if it still stands, as a fixed check against their pocket watches, since he trusts no instrument once they're near the line.",
+        "Tess ties red cord to fence posts and low branches as they walk, marking a trail to follow back, while Rafe leads them north past fields where the barley stands unnaturally green.",
+        "Rafe grows uneasy as they near the oaks of his memory, admitting this is near where he found the object, though he can no longer place the exact spot.",
+        "They reach the chasm's rim and see the old bell tower half-swallowed in a wall of still grey mist that has crept farther than Rafe has ever seen it stand."
+      ],
+      "target_words": 570
+    },
+    {
+      "n": 4,
+      "title": "Past the Line",
+      "beats": [
+        "They step past the first thin curtain of mist together, and the ordinary sounds of the fields go flat and close, as though the air itself had thickened.",
+        "Tess finds the ground inside cold but dry, and a row of turnips long past season standing fresh, not a leaf wilted, just as Marta described.",
+        "Rafe drifts toward the stand of three dead oaks, drawn by memory, crouching to search the frosted ground as though looking for the object again, until Tobias calls him back.",
+        "Tobias checks his pocket watch against the sun and finds only minutes passed, but looking back toward the village sees the chimney smoke lying at an afternoon slant, hours further on than it should be.",
+        "Tobias realizes their felt time and the village's true time have already come badly apart, and tells the others they must turn back now, not later."
+      ],
+      "target_words": 560
+    },
+    {
+      "n": 5,
+      "title": "The Fading Bell",
+      "beats": [
+        "Turning back along the red cord, they find one length torn loose and trailing, leaving a gap in the trail.",
+        "Tess and Tobias disagree on the way out, Tess trusting the slant of the wind as she reads it from years on the road, Tobias wanting to count back his recorded paces.",
+        "They compromise, using Tobias's paces for the rough distance and Tess's reading of the wind to correct the last stretch, and find the bell tower where Rafe said it would be.",
+        "Rafe rings the old bell once, and together they count its fade, orienting themselves to the true edge the way the journal described counting breaths against it.",
+        "They step clear of the mist to find the sun already low and orange, far later than any of them expected, with the better part of a day gone that felt to them like under an hour."
+      ],
+      "target_words": 570
+    },
+    {
+      "n": 6,
+      "title": "What Marta Lost",
+      "beats": [
+        "They return to Redfield near dark, to a village already worried, having sent a boy to ring the bridge-bell for them twice since midday.",
+        "Marta, relieved but sharp with fright, scolds them for staying past the hour they promised, then quietly admits this happened once before, to her husband.",
+        "She tells them he went in chasing a strayed heifer one winter, and though he walked out again within a day by their reckoning, he aged hardly at all that whole last year of his life, out of step with his own years until he died.",
+        "Rafe, shaken by how close he came to repeating his own mistake, tells them he won't guide anyone past the bell again, but asks if there's another way he could help.",
+        "Tess, weighing the lost day against the little they'd actually learned, says plainly she isn't sure they can tell Kettering this route is worth a trader's time at all."
+      ],
+      "target_words": 560
+    },
+    {
+      "n": 7,
+      "title": "A Place to Start From",
+      "beats": [
+        "Tobias argues the trip wasn't wasted, since they now have a rough measure, a day lost for under an hour spent near the bell, something later travellers could use if someone kept watch on it.",
+        "He proposes Redfield become a proper waypoint for the collectors, a place where anyone heading north registers first, waits for a local guide, and leaves word of when they mean to return.",
+        "Marta hesitates, remembering her husband, but agrees on firm terms: no one goes past the bell without a Redfield guide, and the line's position gets checked and recorded every season.",
+        "Rafe accepts the role of that record-keeper, glad of a way to face the line without crossing it, and leads them to a second boundary stake he placed as a boy, carved with his own initials near where he dropped the object.",
+        "Marta sets her own condition in return: that Tobias set her husband's name and story properly into the collectors' record, so it isn't only hers to carry anymore."
+      ],
+      "target_words": 560
+    },
+    {
+      "n": 8,
+      "title": "The Record",
+      "beats": [
+        "That evening Tobias writes it all into his notebook: the bell, the cord trick, and the rough measure of a day for an hour.",
+        "He adds, carefully, Marta's husband's name and story, and a note marking the stake near the oaks as a site worth a future search for whatever Rafe once held.",
+        "Tess settles the waypoint's practical terms with Marta over cider, trading a promise of one of Kettering's spare clockwork instruments for the bridge's winter repair.",
+        "In the morning Rafe walks them back to the rope bridge, no longer the boy who wouldn't speak of the mark on his hand, and tells them to send word before anyone comes north again.",
+        "Crossing back over the chasm, Tobias sketches Redfield onto his map as a marked station, and Tess says the Stillwinter itself will have to wait for a better-funded trip, which he agrees to, satisfied a door is marked and someone stands at it."
+      ],
+      "target_words": 560
+    }
+  ],
+  "length_min": 30,
+  "notes": "let's do a story with the kid from tollgate. I think have them do an exploratory trip to the winter area\nthey stop in the farming area and meet some people to set up future trips",
+  "bible": "broken-edges",
+  "series": "Mapping the Broken Edges",
+  "slug": "the-bell-at-three-oaks",
+  "revisions": [
+    {
+      "feedback": "Keep these exactly as they are, word for word where they are text: the logline; the promise; the setting; the tropes, exactly as named; the title; the cast, including their names, ages and stations.\n\nReplace these wholesale rather than adjusting what is there: the chapters and their beats.\n\nThe new chapters must carry 4 to 5 concrete beats each \u2014 things that happen, not moods. That density is what stops the prose stretching to fill the words rather than the story getting bigger.\n\nchange how Rafe got the winter patch. have a couple of fingers affected and maybe hard to bend because he tried to pick up something that caused it. Maybe the item he tried to pick up and be a later mystery to investigate. \nthe object caught the light and felt like metal but that's all Rafe can remember. the rest can be found out on a future adventure",
+      "previous_title": "The Bell at Three Oaks"
+    }
+  ]
+}

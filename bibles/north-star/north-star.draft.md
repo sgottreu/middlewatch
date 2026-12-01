@@ -1,6 +1,8 @@
 # Middle Watch Sci-Fi Series Bible (Working Draft)
 
 Genre: scifi
+Subgenres: slice_of_life, mystery, quiet_apocalypse
+Exclude tropes: The corporate frontier, Uplift, The generation ship, Cryosleep arithmetic, The AI who is a person, The anomaly, Memory as evidence, Slow light
 
 Working title: North Star
 Status: Early worldbuilding. Structure mirrors the Amberlight and Broken Edges bibles.
@@ -9,13 +11,25 @@ Status: Early worldbuilding. Structure mirrors the Amberlight and Broken Edges b
 
 Cozy, frontier-flavoured sci-fi. Juniper, a young independent courier, flies her late mother's delivery circuit between a home station, a farming planet, a research moon and an asteroid mining base, with her old dog Captain aboard. Each delivery is a self-contained story.
 
+## Story Engine
+
+Every story turns on a delivery and what it means to someone on the route. Something might stand in the way of it, or the story might be a quiet snapshot of a place, a person or a memory. Juniper always appears, if only arriving or leaving, but some stories belong to the people she delivers to: a Harrow story might open with her dropping off a part and follow the family fixing their machine after she leaves, or open with them waiting for her to arrive.
+
+## Not This Series
+
+- No aliens. No space battles. No chosen one.
+- Corporations stay in the background: big and squeezing people out in places, but never villains and never the story's focus.
+- No true villains. Antagonists are difficult people at worst, such as cantankerous old-timers.
+- Real danger is allowed, but nothing horrific.
+- The old spacer (here usually an old farmer who knows how the machines really behave) is a supporting character; no story turns on that alone.
+
 ## Canon
 
 - Tone is cozy. The setting feels frontier rather than corporate: independent settlements and claims, people relying on one another.
 - Juniper is an independent courier in her mid-twenties.
-- She took over the family route from her mother, who has died.
-- Her father is a miner at Okafor. He still works, and she sees him occasionally when her route passes by.
-- Captain is an old beagle–basset hound mix who flies with her.
+- She took over the family route from her mother, Nora, who died of an illness when Juniper was 17. Juniper was already flying the route with her, so taking it over came naturally.
+- Her father, Marcus, is a miner at Okafor. He still works, and she sees him occasionally when her route passes by.
+- Captain is an old beagle–basset hound mix who flies with her. He has always been Juniper's own dog.
 - Her ship is the North Star. Her father named it after her mother.
 
 ## Cast
@@ -27,35 +41,55 @@ Independent courier and captain of the North Star. Runs her mother's old route. 
 - Gender: female
 - Age: 26
 - Station: independent courier, captain of the North Star
+- Appearance: medium build, brownish-red hair tied back, pale green eyes, freckles
 - Dress: general flight suit
 
 ### Captain
 
-Old dog, ship's companion. Recurring; no narration voice.
+Old dog, ship's companion. Juniper's own dog. Sleeps on anything soft: a cushion, a chair, a mat, or the bench in the galley. Recurring; no narration voice.
 
 - Gender: male
 - Appearance: beagle–basset hound mix with big floppy ears
 
 ### Marcus
 
-Juniper's father. Miner at Okafor.
+Juniper's father. Miner at Okafor who flies his own mining vessel and sometimes helps unload the ore.
+
+- Gender: male
+- Age: 57
+- Station: Okafor miner, flies a mining vessel
+- Appearance: stocky, balding, clean-shaven
+- Dress: flight suit, a bit dirty and stained from working on his vessel and unloading ore
 
 ### Nora
 
-Juniper's mother. Deceased; ran the route before Juniper.
+Juniper's mother. Ran the route before Juniper, with Juniper flying alongside her. Died of an illness nine years ago, when Juniper was 17; she would be 55 now. Juniper takes after her.
+
+- Gender: female
+- Age: 46
+- Station: independent courier, ran the North Star's route before Juniper
+- Appearance: medium build, bright red hair, green eyes, no freckles
+- Dress: flight suit with a warm jacket, somewhere between a canvas work coat and a flight jacket
 
 ## Setting
 
 ### The Circuit
 
-- **Dorsey's**: Juniper's home station. A mix of busy hub and shabby, much-loved old station. It has a dry official name nobody uses; everyone calls it Dorsey's, after the founder.
-- **The farming planet**: unnamed. Not yet developed.
-- **The research station**: on a moon. Unnamed. Not yet developed.
-- **Okafor ("Okies")**: mining base on a very large asteroid with a stable orbit. Founded by the Okafor family and named after them. Crews mine the surrounding asteroids.
+- **Dorsey's**: Juniper's home station. A mix of busy hub and shabby, much-loved old station. Dorsey, its founder, bought a couple of shipping containers, hauled them out and bolted them together, and the station grew from there. He died around the time Juniper was born; old-timers remember him. On the official charts of a distant station registry it is Registered Station K-114. Nobody out here calls it that.
+- **Harrow**: the farming planet. See below.
+- **Lumen**: officially Research Station Lumen, on a moon. Everyone just calls it Lumen. Not yet developed.
+- **Okafor ("Okies")**: mining base on a very large asteroid with a stable orbit. Founded by the Okafor family and named after them. Crews mine the surrounding asteroids. The nickname has been in use for about a hundred years, and nobody remembers it was ever a slur.
 
-The research moon and Okafor are separate bodies.
+Lumen's moon and Okafor are separate bodies.
 
-### The farming planet (working ideas, not yet canon)
+### The North Star
+
+- Nora bought it secondhand, at about 15 years old, when she and Marcus were starting out, before Juniper was born.
+- One cabin, and a small galley with a bench that doubles as a bunk for a passenger.
+- The hold takes one small container, or smaller cargo such as four to six stacked crates. More than a parcel runner; nowhere near a hauler.
+- Its character comes from things growing aboard that Juniper has added to make the food more flavourful, and from the memories it holds, not from gadgets or equipment.
+
+### Harrow (the farming planet)
 
 Blends sci-fi, western and dieselpunk: frontier homesteads, Dust Bowl grit and big old machines.
 
@@ -64,6 +98,14 @@ Blends sci-fi, western and dieselpunk: frontier homesteads, Dust Bowl grit and b
 - A grange hall or co-op is the town's heart: dances, auctions and a radio shack.
 - A local radio host whose broadcasts Juniper picks up on approach.
 - To the farmers Juniper is the stagecoach: she brings parts, seed stock, mail and news.
+
+#### Exports
+
+- Lifting raw grain off the planet costs too much, so Harrow's main export is ration bricks: grain and dried protein pressed into compact, calorie-dense blocks.
+- They're made at a modest local press, not a big factory.
+- Harrow has small contracts with Lumen, Okafor and others, but its main buyer is one corporation that feeds its whole fleet on the bricks. Relying on that one buyer is a quiet background pressure on the town.
+- Canola oil stays home as tractor fuel; it's too heavy to export.
+- Some families distil spirits on the side, partly so they aren't wholly dependent on the corporation's contract.
 
 #### Fuel economy
 
@@ -80,21 +122,29 @@ Blends sci-fi, western and dieselpunk: frontier homesteads, Dust Bowl grit and b
 - A family deciding whether to sell their claim.
 - A harvest festival at the grange.
 
+## Series Tropes
+
+- **The part only the courier can bring:** something on the route has broken down, and everyone is waiting on Juniper to arrive with what fixes it.
+- **Beat the season:** a delivery has to arrive before planting, harvest or the first freeze.
+- **Selling the claim:** a family weighs whether to stay or sell up.
+- **News from the route:** Juniper brings word from elsewhere that changes things for someone.
+
 ## Open Questions
 
-- Who was Dorsey? Still alive (running something on the station) or just a legend?
-- Dorsey's official name.
-- Is "Okies" kept as a nickname? It echoes the 1930s Dust Bowl slur, which could be a deliberate frontier echo or something to avoid. If the farming planet carries Dust Bowl echoes, the nickname ties the setting together.
 - Are there still Okafors running the base?
-- Names for the farming planet and the research moon.
-- Juniper's appearance.
-- Gender, Age, Station, Appearance and Dress for Marcus and Nora.
-- Was Captain her mother's dog?
-- How and when did her mother die?
-- The North Star itself: age, quirks, layout.
-- Tone rules: what "cozy" means here (stakes, conflict, villains).
-- Arc thread: the slow-burn longing or mystery that links four episodes.
 - Further stops and regulars on the circuit.
+- Translation failure stays on the trope menu for now, but may need reshaping to fit (for example, a farmer and the co-op getting crossed wires).
+- The last transmission is a maybe.
+
+### Arc plan (working notes, kept out of agent prompts)
+
+Each story still stands alone; an arc runs lightly through four episodes.
+
+1. Nora's old route: Juniper finds traces of her mother along the circuit, such as notes or people who knew her.
+2. The derelict: Juniper finds a small ship abandoned after a hull breach. Most of the crew got off; a couple didn't survive. It's the empty ship after they left, not a scene of death. She works out what kind of ship it was, finds a log and keepsakes, and delivers each one to where it belongs, one per episode.
+3. The corporation's contract: rumours that Harrow's big buyer might drop it, building quietly across stops.
+
+Later: spin some Harrow farming stories off into Kindle novellas.
 
 ## References
 
@@ -104,3 +154,4 @@ Blends sci-fi, western and dieselpunk: frontier homesteads, Dust Bowl grit and b
 ## Changelog
 
 - 2026-11-23: Added Genre line. Named Juniper's parents Marcus and Nora. Captain is now a beagle–basset hound mix. Added Juniper's gender, age (26), station and dress.
+- 2026-11-30: Narrowed the genre with Subgenres (slice of life, mystery, quiet apocalypse) and Exclude tropes lines. Added Story Engine, Not This Series and Series Tropes. Juniper's appearance; Marcus's and Nora's full character lines. Named the farming planet Harrow and the research moon station Lumen; added Harrow's exports. Dorsey's backstory and registry name (K-114). Kept "Okies". Captain is Juniper's own dog; Nora died of an illness when Juniper was 17. Added a section on the North Star itself. Cozy tone rules (real danger, nothing horrific, no true villains). Arc plan moved under Open Questions as working notes.

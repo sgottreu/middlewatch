@@ -1,0 +1,7 @@
+event_id,timestamp,run_id,pipeline,story_slug,story_title,series,genre,flavor,arc_slug,volume,episode,stage,provider,model,unit_type,units,rate_per_unit,cost_usd,notes
+d23b38a133fd,2026-11-29T19:02:30+00:00,,story,the-bell-at-three-oaks,The Bell at Three Oaks,Mapping the Broken Edges,fantasy,portal,,,,ideate,anthropic,claude-sonnet-5,input_tokens,14522,0.0000020000,0.029044,outline
+558a3a6ceaf9,2026-11-29T19:02:30+00:00,,story,the-bell-at-three-oaks,The Bell at Three Oaks,Mapping the Broken Edges,fantasy,portal,,,,ideate,anthropic,claude-sonnet-5,output_tokens,18751,0.0000100000,0.187510,outline
+70c8f1ab05e8,2026-11-29T20:35:22+00:00,,story,the-bell-at-three-oaks,The Bell at Three Oaks,Mapping the Broken Edges,fantasy,portal,,,,ideate,anthropic,claude-sonnet-5,input_tokens,13227,0.0000020000,0.026454,ask
+7ff091f9b864,2026-11-29T20:35:22+00:00,,story,the-bell-at-three-oaks,The Bell at Three Oaks,Mapping the Broken Edges,fantasy,portal,,,,ideate,anthropic,claude-sonnet-5,output_tokens,898,0.0000100000,0.008980,ask
+8d8fbadbce7d,2026-11-29T20:40:25+00:00,,story,the-bell-at-three-oaks,The Bell at Three Oaks,Mapping the Broken Edges,fantasy,portal,,,,ideate,anthropic,claude-sonnet-5,input_tokens,18963,0.0000020000,0.037926,revise outline
+eb4b064e25de,2026-11-29T20:40:25+00:00,,story,the-bell-at-three-oaks,The Bell at Three Oaks,Mapping the Broken Edges,fantasy,portal,,,,ideate,anthropic,claude-sonnet-5,output_tokens,9542,0.0000100000,0.095420,revise outline
