@@ -1010,3 +1010,15 @@ The messaging guide is at `brand/messaging.md`, and the design briefs are in
 - [ ] **Duplicate prompt copy.** `working/middle-watch/pipeline/prompts/arc.md`
   is identical to the `story_pipeline` one. Check whether the rest of
   `working/middle-watch/` is stale and can go.
+
+## AJ. Devlog season 1 plan (2026-12-03)
+
+*Session firming up the devlog series and outlining each video.*
+
+| File | Note |
+| --- | --- |
+| `docs/devlog/season-1-plan-2026-12-03.md` | **New.** Markdown export of the claude.ai doc "Middle Watch Devlog: Series Plan and Video Outlines" (https://claude.ai/artifact/PVgVnCkaKL9fpDZDNu1xgk): playlists, guardrails, voiceover voice, running order and outlines for 11 videos. The doc is the source while plans change; re-export after edits. |
+
+- [ ] **Supersedes the ideas file.** `docs/devlog/devlog-ideas-2026-11-14.md` is the earlier brainstorm; every idea in it is now an outline in the season plan. Fold anything still wanted into the plan, then delete the ideas file.
+- [ ] **Terminology.** The devlog plan says "canon" for what the repo calls a "bible" (`bibles/`, `bible.json`). Decide whether the rename is devlog-only wording or should spread to the docs and code.
+- [ ] **Voice guide link.** The plan points to `story_pipeline/prompts/authors/scott-voice.md` for script voice. If devlog scripts get an agent, wire that file into its prompt rather than copying it.
