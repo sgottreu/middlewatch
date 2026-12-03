@@ -65,6 +65,17 @@ Every devlog script is written in your own voice, following [Scott's Voice: Styl
 - A closing question to viewers is fine here (the guide allows it for blog-style pieces), at most one per video.
 - Read each script aloud before recording. It should sound like a thoughtful engineer telling a friend what he's been wrestling with.
 
+## Production workflow
+
+Agents gather the footage and assemble each video in ffmpeg. You record the voiceover first, and the visuals are cut to fit it. That way you never read against a clock.
+
+1. **Script and shot list.** An agent drafts the script in your voice (see Voiceover voice) and splits it into segments. Each segment gets a shot list ("review UI, Casting page, click Run") and a target length ("about 90 seconds").
+2. **Capture.** An agent gathers the shots. Browser-based tools (the review UI, Hedgerow Farm, the RPG app, Dockyard through Electron) are recorded with Playwright as clips and screenshots. Story, ambience and game footage comes from existing renders.
+3. **Manual shots.** Anything an agent can't capture reliably is marked "manual" in the shot list: native apps such as the iOS simulator, and live moments such as a voice mispronouncing a name.
+4. **Voiceover.** You record one take per segment, reading at your own pace. A bad line costs one segment, not the whole video.
+5. **Assembly.** The agent measures each audio file and fits the visuals to it in ffmpeg: it holds stills, trims clips, and adds title cards and blur boxes over keys and dashboards. Then it renders the full video.
+6. **Review.** The agent sends a rough cut. You give notes, it re-renders, and you approve before upload, the same as a story.
+
 ## Running order
 
 The season starts with the projects that already have the most footage, and puts each game episode next to that game's release. The AI experiment goes last, because it needs every pipeline working.
