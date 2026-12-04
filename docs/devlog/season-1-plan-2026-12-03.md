@@ -76,6 +76,15 @@ Agents gather the footage and assemble each video in ffmpeg. You record the voic
 5. **Assembly.** The agent measures each audio file and fits the visuals to it in ffmpeg: it holds stills, trims clips, and adds title cards and blur boxes over keys and dashboards. Then it renders the full video.
 6. **Review.** The agent sends a rough cut. You give notes, it re-renders, and you approve before upload, the same as a story.
 
+**Devlog review desk**
+
+A devlog version of the review desk runs this workflow. It takes in two things for each episode: the logs of what happened, and your comments on them.
+
+- **Logs in.** Git history, `clean-up.md`, job output from the review UI, test runs, and capture logs from the agents. These are where the real story of each build lives, including what went wrong.
+- **Your comments.** You read the gathered logs on the desk and mark them up: what matters, what to cut, what you remember that the logs miss.
+- **Script from both.** The script agent writes from the logs plus your comments, in your voice. Facts come from the logs and emphasis comes from you.
+- **Same desk for review.** The shot list, the rough cut and each revision come back to the same page. Your comments there drive the next pass, the way Revise works for stories.
+
 ## Running order
 
 The season starts with the projects that already have the most footage, and puts each game episode next to that game's release. The AI experiment goes last, because it needs every pipeline working.
