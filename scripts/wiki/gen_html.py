@@ -3,11 +3,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kinds import kinds
 from collections import defaultdict
 sys.argv = [sys.argv[0], sys.argv[1]]
-src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gen.py')).read()
-# reuse desc / filters from gen.py without writing markdown
-src = src.split("out = ['# Middle Watch wiki'")[0]
+src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rules.py')).read()
+# folder descriptions and doc filters live in rules.py
 ns = {"__name__": "gen", "__file__": os.path.abspath(__file__)}
-exec(compile(src, 'gen.py', 'exec'), ns)
+exec(compile(src, 'rules.py', 'exec'), ns)
 desc, ignored, mds, top, by, skip_dirs = ns['desc'], ns['ignored'], ns['mds'], ns['top'], ns['by'], ns['skip_dirs']
 e = html.escape
 def title_of(p):

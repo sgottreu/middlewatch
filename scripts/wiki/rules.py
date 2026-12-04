@@ -1,3 +1,6 @@
+"""Shared rules for the wiki: folder descriptions and which docs get linked.
+
+Imported by gen_html.py; writes nothing itself."""
 import os, sys, subprocess
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kinds import kinds
@@ -33,8 +36,7 @@ for dp, dns, fns in os.walk('.'):
     for f in fns:
         if f.endswith('.md'):
             p = os.path.relpath(os.path.join(dp, f))
-            if p != 'WIKI.md':
-                mds.append(p)
+            mds.append(p)
 def is_doc(p):
     if p.startswith(('stories/', 'bibles/', 'working/')):
         return False
@@ -51,38 +53,3 @@ for p in mds:
 def link(p, base=None):
     label = os.path.relpath(p, base) if base else p
     return f'[{label}]({p})'
-out = ['# Middle Watch wiki', '',
-       'Map of the repo: every top-level folder with a short description and its subfolders, plus links to the documentation (design docs, plans, research, references, runbooks).', '',
-       'Left out: story files, series bibles, agent prompts, archived docs and the working folder. ' + f'{len(mds)} docs linked. Links are relative to the repo root. Folders marked *local only* are gitignored, so their links work in a local checkout but not on the remote.', '',
-       '## Folders', '']
-for d in top:
-    out.append(f'- [{d}/](#{d.replace("_","_")})' + (' (local only)' if d in ignored else ''))
-out += ['', '## Root files', '']
-out += [f'- {link(p)}' for p in by['']]
-for d in top:
-    out += ['', f'## {d}', '']
-    out.append(desc.get(d, '') + (' *Local only.*' if d in ignored and 'local only' not in desc.get(d,'').lower() else ''))
-    k = kinds(d)
-    out += ['', '**Contains:** ' + (' · '.join(f'{l} ({n})' for l, n in k) if k else 'nothing yet')]
-    subs = sorted(s for s in os.listdir(d) if os.path.isdir(os.path.join(d,s)) and s not in skip_dirs and s != 'archive' and not s.startswith('.'))
-    out += ['', '**Subfolders**', '']
-    out += [f'- `{s}/`' for s in subs] if subs else ['- none']
-    files = by.get(d, [])
-    out += ['', '**Docs**', '']
-    if not files:
-        out.append('- none')
-    else:
-        groups = defaultdict(list)
-        for p in files:
-            groups[os.path.dirname(p)].append(p)
-        for g in sorted(groups):
-            rel = os.path.relpath(g, d)
-            items = groups[g]
-            if os.path.basename(g) == 'chapters':
-                out.append(f'- `{os.path.relpath(g, d)}/`: ' + ' · '.join(f'[{os.path.splitext(os.path.basename(p))[0]}]({p})' for p in items))
-            else:
-                for p in items:
-                    out.append(f'- {link(p, d)}')
-out.append('')
-open('WIKI.md','w').write('\n'.join(out))
-print(len(mds), 'files;', len(top), 'folders')
