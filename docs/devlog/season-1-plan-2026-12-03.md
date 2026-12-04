@@ -85,6 +85,10 @@ A devlog version of the review desk runs this workflow. It takes in two things f
 - **Script from both.** The script agent writes from the logs plus your comments, in your voice. Facts come from the logs and emphasis comes from you.
 - **Same desk for review.** The shot list, the rough cut and each revision come back to the same page. Your comments there drive the next pass, the way Revise works for stories.
 
+**Playtest version**
+
+For the game episodes (Hedgerow Farm, Dockyard, the RPG To-Do App), the desk has a playtest version with a box to paste logs into. Paste in a playtest session, a balance report from the agents' playtests, or a test run, then add your comments beside it: what felt wrong, what was fun, which numbers changed. The script agent uses those logs and comments the same way, so the game episodes are built from real play rather than from memory.
+
 ## Running order
 
 The season starts with the projects that already have the most footage, and puts each game episode next to that game's release. The AI experiment goes last, because it needs every pipeline working.
