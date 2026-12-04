@@ -5,7 +5,7 @@ review screen into a pipeline dashboard. The plan was sound; several of its
 premises were not. This keeps what still applies, marks what was overtaken, and
 says what is actually left.
 
-The original is at `working/review-ui-handoff.md` and is left as written.
+The original is at `working/review-ui-handoff.md` and is left as written; the committed copy is archived at `docs/archive/review-ui-handoff-2026-09-13.md`.
 
 ---
 

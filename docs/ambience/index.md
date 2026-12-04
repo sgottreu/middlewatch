@@ -16,7 +16,7 @@ Run every command from the repo root. Installs go into the venv —
 
 | | |
 |---|---|
-| [Pipeline design](pipeline-design.md) | The architecture. Two modes, the stage graph, `concept.json`, the audio and visual strategy, the ledger, and the defects fixed on the way. **Not built** except the synth. |
+| [Pipeline design](pipeline-design.md) | The architecture. Two modes, the stage graph, `concept.json`, the audio and visual strategy, the ledger, and the defects fixed on the way. Also the [decisions carried over](pipeline-design.md#carried-over-from-the-2026-11-14-session) from the 2026-11-14 session: Higgsfield as a second visual provider and the Higgsfield vs Gemini A/B test. **Not built** except the synth. |
 | [The synth](synth.md) | The one part that is built. Three invariants everything rests on, the primitives, how to add a recipe. |
 | [Calibration](calibration.md) | The dial, the by-ear verdicts, the measured baselines, and the four ways a metric lied. |
 | [Music](music.md) | Plan for music-forward one-offs: providers, the licensing gate, and four techniques for looping a ten-minute generated track for hours. Not built. |
@@ -26,8 +26,8 @@ Run every command from the repo root. Installs go into the venv —
 | | |
 |---|---|
 | Built | `ambience_pipeline/synth/` and its tests. Five recipes, an audition CLI, a trim-measuring script. |
-| Built 2026-11-25 | The mixer (`mix.py`), the bundle and concept validator (`bundle.py`), the CLI (`cli.py`: `new`, `approve`, `sound`, `status`, `audition`), and the **Ambience** page in the review server (`story_pipeline/review/ambience.html` + `ambience_api.py`). Procedural layers only. Tests in `tests/ambience_pipeline/`. See [review-ui-plan-2026-11-24.md](review-ui-plan-2026-11-24.md#built-2026-11-25). |
-| Built 2026-11-25 (step 6) | The concept agent (`concept.py`, `prompts/concept.md`): `new` drafts `concept.json` with `models.concept` by default (`--starter` keeps the free keyword layers), `draft` re-runs it on the brief, `revise --note` revises it, keeping the old concept as `concept.N.json` and undoing approval. One retry on a reply that fails validation. Each call writes manifest token counts and ledger rows (`pipeline=ambience`, `stage=concept`), the first ambience rows in the ledger. The page runs these calls as jobs. See [review-ui-plan-2026-11-24.md](review-ui-plan-2026-11-24.md#concept-agent-built-2026-11-25). Not yet run against the real API. |
+| Built 2026-11-25 | The mixer (`mix.py`), the bundle and concept validator (`bundle.py`), the CLI (`cli.py`: `new`, `approve`, `sound`, `status`, `audition`), and the **Ambience** page in the review server (`story_pipeline/review/ambience.html` + `ambience_api.py`). Procedural layers only. Tests in `tests/ambience_pipeline/`. See [review-ui.md](review-ui.md#built-2026-11-25). |
+| Built 2026-11-25 (step 6) | The concept agent (`concept.py`, `prompts/concept.md`): `new` drafts `concept.json` with `models.concept` by default (`--starter` keeps the free keyword layers), `draft` re-runs it on the brief, `revise --note` revises it, keeping the old concept as `concept.N.json` and undoing approval. One retry on a reply that fails validation. Each call writes manifest token counts and ledger rows (`pipeline=ambience`, `stage=concept`), the first ambience rows in the ledger. The page runs these calls as jobs. See [review-ui.md](review-ui.md#concept-agent-built-2026-11-25). Not yet run against the real API. |
 | Signed off | Nothing. Fire and wind have been through several rounds and neither is accepted; rain, ocean and room tone are unheard. No mix has been listened to. |
 | Not built | Stems and `mix.flac`, the visual compositor, `design`, `direct`, the music module, the one-off art-style proposal (pipeline-design.md wants the concept agent to pin one; there is no visual stage to use it yet). |
 | Blocked | The generated-audio half, on whether the ElevenLabs plan grants commercial rights. Same decision covers SFX accents and music. |
@@ -69,6 +69,7 @@ Run every command from the repo root. Installs go into the venv —
 | I want to… | Edit |
 |---|---|
 | Add a rate for a model | `ledger/rates.json`, keyed by the exact model string |
+| Check rates against the pricing pages | `python3 ledger/check_rates.py` (report only); `--apply` confirms each change and updates `rates_verified`. ElevenLabs and Higgsfield are checked by hand. |
 | Check every rate key resolves | The snippet in [pipeline-design.md](pipeline-design.md#verifying-the-rate-table) — free, no credentials |
 | Change the ledger schema | `COST_FIELDS` in `ledger/ledger.py`, then `python3 -m ledger.migrate` |
 

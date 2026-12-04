@@ -36,6 +36,29 @@ Every story turns on a question about the changed world: what something is, whet
 
 - None currently open.
 
+### Map prompt (working note)
+
+Moved here 2026-12-04 from the old session notes file. Open Questions is a working-only section, so this never reaches an agent or the promoted bible.
+
+`broken-edges.map.jpg` came from a fresh Gemini chat with `broken-edges.layout.png` attached as the layout guide. Gemini ignored layout changes when asked to edit an existing image; a fresh chat plus the sketch worked.
+
+> A hand-drawn fantasy map in the style of an old surveyor's chart, in ink and watercolour on aged parchment, with muted earthy colours and no modern elements.
+>
+> Layout, north at the top:
+> - Far north, across the whole width: The Stillwinter, a frozen region of snowy mountains and pine forest.
+> - Just south of the Stillwinter, slightly left of centre: The Shelf, a tall, isolated plateau with sheer cliffs and only thin, winding paths down.
+> - The large centre and west: The Riven Plains, old farmland split by deep chasms and crossed by makeshift bridges.
+> - In the middle of the plains: Tollgate, a small, clearly drawn market town where many roads meet.
+> - North-east: The Glasswood, a pale, glinting forest.
+> - Directly south of the Glasswood, in the east: The Hollowmere, a low-lying marsh that glows faintly green, with streams flowing into it from the forest above and the lava fields below.
+> - South-east, directly south of the Hollowmere: The Ashfall Marches, dark, cooled lava fields with steam vents and small mining camps.
+> - South-west: The Sunken Reach, flooded lowlands with drowned towns, rooftops just breaking the water, and small boats.
+> - South-centre, between the Sunken Reach and the Ashfall Marches: The Southern Teeth, a jagged mountain range with a few narrow passes and small villages.
+>
+> Give the map ragged, unfinished edges with blank, unsurveyed parchment around the borders. Add a compass rose and a title cartouche reading Mapping the Broken Edges. Label every region with exactly these names, without quotation marks: The Stillwinter, The Shelf, The Riven Plains, Tollgate, The Glasswood, The Hollowmere, The Ashfall Marches, The Sunken Reach, The Southern Teeth. Add no scale bar.
+
+The current map was made with the names in quotation marks, and Gemini printed the quotes on every label; the prompt above has the fix (names unquoted).
+
 ## Setting
 
 The world is broken into isolated pockets. Each one can have its own flavour, customs and history since the Cataclysm. That suits the linked-standalone format: every story can open in a new place and still stand on its own.

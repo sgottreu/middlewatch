@@ -3,7 +3,7 @@
 Kindle novellas move out of the `kindle-novellas` FastAPI app and into this
 repo as a third pipeline, beside `story_pipeline` and `ambience_pipeline`, with
 its own page in the review UI. The ambience page is planned separately in
-[docs/ambience/review-ui-plan-2026-11-24.md](../ambience/review-ui-plan-2026-11-24.md).
+[docs/ambience/review-ui.md](../ambience/review-ui.md).
 
 ## Decisions
 

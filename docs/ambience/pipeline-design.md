@@ -492,6 +492,49 @@ every one of them is a guess until a render exists to judge:
 Write these down in `docs/ambience/calibration.md` when the first video exists,
 the way the length dial has one.
 
+## Carried over from the 2026-11-14 session
+
+A voice session on 2026-11-14 produced a separate pipeline write-up that didn't
+start from this design. Its new decisions are folded in here; the session file
+was deleted on 2026-12-04 (it is in git history, and in `clean-up.md` sections
+AA–AE).
+
+**Decided by Scott**
+
+- **ffmpeg runs locally on the Mac for now**, not on Lightsail. Keep the ffmpeg
+  path in config so it can move later unchanged.
+- **Higgsfield is a second visual provider** beside Gemini, for stills and
+  possibly motion clips. It needs a provider in `rates.json`, a
+  `record_higgsfield()`, and `HIGGSFIELD_API_KEY` in `.env.example`. Higgsfield
+  sells credits, so its rows may need a credits-to-dollars conversion.
+- **Visual fields** the concept should be able to carry: `provider`
+  (`gemini` or `higgsfield`), `mode` (`still`, or `motion` for Higgsfield only),
+  `prompt` (the Regency look and the Prussian and amber palette where it fits),
+  and an optional `overlay` (`none`, `candle_flicker`, `snow`, `rain`, `embers`).
+- **A/B test Higgsfield against Gemini** on the same prompts. Tag each visual or
+  overlay ledger row with its provider and a `test_id` linking the paired
+  outputs; record the pick, a quality note and generation time in the review UI;
+  have `report.py` group by provider to compare cost per asset and win rate.
+- **Ambience has its own review UI**, separate from stories (built:
+  [review-ui.md](review-ui.md)).
+
+**Not adopted** (this design wins, per `clean-up.md` AC): `design.json` in place
+of `concept.json`, `acrossfade` bed loops, the `zoompan` push-in, all-generated
+audio in place of the hybrid, the session's output paths, and its open target
+lengths and loudness.
+
+**Still to decide**
+
+- **Overlays: procedural or generated?** This design draws periodic overlays in
+  code so frame N equals frame 0; the session wanted AI-generated overlay clips,
+  which aren't periodic and would break the `-c:v copy` stream loop. Options:
+  procedural only, or generated only for motion mode.
+- **Motion mode looping.** The session looped Higgsfield clips forwards then
+  backwards (ping-pong). That is visibly wrong for anything with direction
+  (smoke, rain, people); check by eye before adopting.
+
+---
+
 ## Open questions
 
 - **Thumbnails.** The README lists thumbnail generation as not built. Ambience

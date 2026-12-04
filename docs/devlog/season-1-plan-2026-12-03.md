@@ -277,3 +277,12 @@ Each outline gives the hook, the segments with rough minutes, what goes on scree
 5. Verdict: what stays automated, what goes back to you (2 min)
 
 **Before recording:** a week cleared on the calendar; the approval step tested; the week logged as it happens so the video can be cut from the log.
+
+## Later ideas
+
+Carried over from the first brainstorm (`devlog-ideas-2026-11-14.md`, deleted 2026-12-04; in git history) and not yet in this season:
+
+- **Viewers vs the pipeline:** the comments pick a prompt and the episode is built from it.
+- **Inside the RPG:** play the app on camera, with the bugs left in.
+- **Farm manager meets fiction:** a story set on a farm run by Hedgerow Farm.
+- **Middle Watch at 3 a.m.:** a moody late-night devlog.

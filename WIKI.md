@@ -2,7 +2,7 @@
 
 Map of the repo: every top-level folder with a short description and its subfolders, plus links to the documentation (design docs, plans, research, references, runbooks).
 
-Left out: story files, series bibles, agent prompts, archived docs and the working folder. 58 docs linked. Links are relative to the repo root. Folders marked *local only* are gitignored, so their links work in a local checkout but not on the remote.
+Left out: story files, series bibles, agent prompts, archived docs and the working folder. 49 docs linked. Links are relative to the repo root. Folders marked *local only* are gitignored, so their links work in a local checkout but not on the remote.
 
 ## Folders
 
@@ -26,8 +26,6 @@ Left out: story files, series bibles, agent prompts, archived docs and the worki
 
 - [CLAUDE.md](CLAUDE.md)
 - [README.md](README.md)
-- [WHERE-THINGS-GO-bundle-2026-08-27.md](WHERE-THINGS-GO-bundle-2026-08-27.md)
-- [WHERE-THINGS-GO-files1-2026-08-27.md](WHERE-THINGS-GO-files1-2026-08-27.md)
 - [app-monetization-notes.md](app-monetization-notes.md)
 - [clean-up.md](clean-up.md)
 
@@ -79,7 +77,7 @@ Local audio auditions: synth layers and TTS voice checks. Gitignored, local only
 
 Series canon: each series bible, its draft, changelog and notes, plus shared cast portraits. Resolves against the working directory.
 
-**Contains:** images (5) · bible changelogs (2) · series bibles (2) · bible drafts (2) · bible notes (1)
+**Contains:** images (5) · bible changelogs (2) · series bibles (2) · bible drafts (2)
 
 **Subfolders**
 
@@ -95,11 +93,11 @@ Series canon: each series bible, its draft, changelog and notes, plus shared cas
 
 Brand reference, not code: launch checklist, merch reference, messaging guide and the icon.
 
-**Contains:** images (6) · docs (3) · HTML pages (1)
+**Contains:** docs (3) · HTML pages (1) · images (1)
 
 **Subfolders**
 
-- `icon/`
+- none
 
 **Docs**
 
@@ -125,7 +123,7 @@ Casting workspace (currently empty).
 
 Documentation for each pipeline and for side projects. `docs/story/index.md` and `docs/ambience/index.md` are the pipeline wikis.
 
-**Contains:** docs (44)
+**Contains:** docs (41)
 
 **Subfolders**
 
@@ -141,25 +139,20 @@ Documentation for each pipeline and for side projects. `docs/story/index.md` and
 - [ambience/index.md](docs/ambience/index.md)
 - [ambience/music.md](docs/ambience/music.md)
 - [ambience/pipeline-design.md](docs/ambience/pipeline-design.md)
-- [ambience/pipeline-session-2026-11-14.md](docs/ambience/pipeline-session-2026-11-14.md)
-- [ambience/review-ui-plan-2026-11-24.md](docs/ambience/review-ui-plan-2026-11-24.md)
+- [ambience/review-ui.md](docs/ambience/review-ui.md)
 - [ambience/synth.md](docs/ambience/synth.md)
-- [devlog/devlog-ideas-2026-11-14.md](docs/devlog/devlog-ideas-2026-11-14.md)
 - [devlog/season-1-plan-2026-12-03.md](docs/devlog/season-1-plan-2026-12-03.md)
 - [novella/fiction-side-income-plan.md](docs/novella/fiction-side-income-plan.md)
-- [novella/plan-2026-11-24.md](docs/novella/plan-2026-11-24.md)
+- [novella/plan.md](docs/novella/plan.md)
 - [novella/story-workflow-ui-plan.md](docs/novella/story-workflow-ui-plan.md)
 - [side-ventures/game-ideas-2026-12-04.md](docs/side-ventures/game-ideas-2026-12-04.md)
 - [side-ventures/review-ui-product-ideas-2026-12-04.md](docs/side-ventures/review-ui-product-ideas-2026-12-04.md)
 - [side-ventures/script-first-ebook-outline-2026-12-04.md](docs/side-ventures/script-first-ebook-outline-2026-12-04.md)
 - [side-ventures/upwork-research-2026-12-04.md](docs/side-ventures/upwork-research-2026-12-04.md)
-- [story/amberlight-review-2026-11-10.md](docs/story/amberlight-review-2026-11-10.md)
 - [story/architecture.md](docs/story/architecture.md)
 - [story/aws.md](docs/story/aws.md)
 - [story/bible-format.md](docs/story/bible-format.md)
 - [story/bible-promote-checklist.md](docs/story/bible-promote-checklist.md)
-- [story/bible-promote-ui-plan-2026-11-19.md](docs/story/bible-promote-ui-plan-2026-11-19.md)
-- [story/bible-template-plan-2026-11-14.md](docs/story/bible-template-plan-2026-11-14.md)
 - [story/bibles.md](docs/story/bibles.md)
 - [story/boundaries.md](docs/story/boundaries.md)
 - [story/calibration.md](docs/story/calibration.md)
@@ -167,12 +160,10 @@ Documentation for each pipeline and for side projects. `docs/story/index.md` and
 - [story/continuity.md](docs/story/continuity.md)
 - [story/cost.md](docs/story/cost.md)
 - [story/deploy.md](docs/story/deploy.md)
-- [story/elevenlabs-api-key-permissions-2026-11-14.md](docs/story/elevenlabs-api-key-permissions-2026-11-14.md)
 - [story/ideation.md](docs/story/ideation.md)
 - [story/index.md](docs/story/index.md)
 - [story/narration.md](docs/story/narration.md)
 - [story/quick-reference.md](docs/story/quick-reference.md)
-- [story/review-ui-handoff-2026-09-13.md](docs/story/review-ui-handoff-2026-09-13.md)
 - [story/review-ui-roadmap.md](docs/story/review-ui-roadmap.md)
 - [story/review-ui.md](docs/story/review-ui.md)
 - [story/running.md](docs/story/running.md)

@@ -13,7 +13,7 @@ them before acting on any section here.
 
 ## 0. Where this goes
 
-    docs/story/review-ui-handoff-2026-09-13.md   this file
+    docs/archive/review-ui-handoff-2026-09-13.md   this file (archived 2026-12-04)
     story_pipeline/review/                       the UI app
     story_pipeline/cli.py                        the CLI the jobs shell out to
     bibles/, stories/                            text assets

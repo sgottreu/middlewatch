@@ -1,6 +1,6 @@
 # Bible Promote — Review UI Plan
 
-Addendum to `docs/story/bible-template-plan-2026-11-14.md`. Save as `docs/story/bible-promote-ui-plan-2026-11-19.md`. Builds the `bible promote` converter (plan Step 4) and its review UI flow (plan Step 5), with Scott's decisions from 2026-11-19.
+Addendum to `docs/archive/bible-template-plan-2026-11-14.md`. Archived 2026-12-04 as `docs/archive/bible-promote-ui-plan-2026-11-19.md`: built, see `docs/story/bible-promote-checklist.md` for the current spec. Builds the `bible promote` converter (plan Step 4) and its review UI flow (plan Step 5), with Scott's decisions from 2026-11-19.
 
 ## Decisions (settled)
 

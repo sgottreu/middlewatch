@@ -39,7 +39,8 @@ as a story. `mw-commit-stories` commits its text with the rest of `stories/`.
   to Maybe.
 - **Add candidate** takes a voice id (20 characters), a name and a note.
   Library voices are added to My Voices on their first run, which uses a voice
-  slot on the plan.
+  slot on the plan and needs the API key's Voices permission at **Write** (see
+  [setup.md](setup.md#api-key-permissions)).
 - **Voice pool** lists every voice heard in the arc that isn't cast as anyone.
 
 A verdict on its own doesn't change anything outside `_casting/`. **Apply

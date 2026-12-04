@@ -1022,3 +1022,27 @@ The messaging guide is at `brand/messaging.md`, and the design briefs are in
 - [ ] **Supersedes the ideas file.** `docs/devlog/devlog-ideas-2026-11-14.md` is the earlier brainstorm; every idea in it is now an outline in the season plan. Fold anything still wanted into the plan, then delete the ideas file.
 - [x] **Terminology.** The devlog plan says "canon" for what the repo calls a "bible" (`bibles/`, `bible.json`). Decided 2026-12-03: "canon" is devlog wording only for now; the repo, docs and code keep "bible".
 - [ ] **Voice guide link.** The plan points to `story_pipeline/prompts/authors/scott-voice.md` for script voice. If devlog scripts get an agent, wire that file into its prompt rather than copying it.
+
+## AK. Dated-files review (2026-12-04)
+
+*Every date-stamped file was checked against similar files on a review desk
+(claude.ai artifact "Dated files review"); Scott approved or rejected each
+change. Approved changes applied in one commit.*
+
+| File | Done |
+| --- | --- |
+| `WHERE-THINGS-GO-bundle-2026-08-27.md`, `WHERE-THINGS-GO-files1-2026-08-27.md` | Deleted (§B). `ledger/videos.csv` is still to create; `ledger/README.md` covers it. |
+| `brand/icon/middlewatch-icon-*-2026-08-27.*` (5 files) | Deleted (§B); regenerate from `brand/icon.svg` when needed. |
+| `config.yaml.bak`, `config.yaml.20261102T200921.bak`, `config.yaml.20261109T143013.bak` | Deleted (local, gitignored). Their `voice_library` lives in `voices.yaml`. |
+| `brand/launch-checklist-2026-08-27.html` | Renamed `brand/launch-checklist.html` (§B). |
+| `docs/story/elevenlabs-api-key-permissions-2026-11-14.md` | Merged into `setup.md` §3 ("API key permissions") and a line in `casting.md`, then deleted (§V). |
+| `docs/ambience/pipeline-session-2026-11-14.md` | AB decisions and the open AC conflicts (overlays, motion looping) merged into `pipeline-design.md` ("Carried over from the 2026-11-14 session"), line added to the ambience index, then deleted (§AE). |
+| `docs/devlog/devlog-ideas-2026-11-14.md` | Four leftover ideas added to the season plan's "Later ideas", then deleted (§AJ). The claude.ai season-plan doc doesn't have that section yet. |
+| `bibles/broken-edges/broken-edges.notes-2026-11-14.md` | Map prompt (with the no-quotation-marks fix) moved under Open Questions in the draft, so it never reaches an agent; the summary was already in Premise. Deleted. |
+| `ledger/check_rates-2026-11-14.py` | Rewritten against the real `rates.json` (AD), renamed `ledger/check_rates.py`, tests updated, noted in `ledger/README.md` and the ambience index. Its patterns are untested against the live pages. |
+| `docs/story/review-ui-handoff-2026-09-13.md`, `amberlight-review-2026-11-10.md`, `bible-promote-ui-plan-2026-11-19.md`, `bible-template-plan-2026-11-14.md` | Moved to `docs/archive/` (left out of the wiki). |
+| `docs/ambience/review-ui-plan-2026-11-24.md`, `docs/novella/plan-2026-11-24.md` | Renamed `docs/ambience/review-ui.md` and `docs/novella/plan.md`; links in CLAUDE.md, both indexes and `novella_pipeline/__init__.py` updated. |
+
+Rejected, left as they are: the six Amberlight `drafts/` notes (`revision-notes-2026-11-11.md` x5, `the-thatcher-s-bill/drafts/continuity-2026-11-22.md`).
+
+- [ ] **An Understanding at Amberlight, ch.05** ends with each thinking the other proud, the same clash with the bible's 1817 estrangement date that the Thatcher's Bill continuity note raises. Decide with that one.

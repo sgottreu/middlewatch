@@ -1,6 +1,6 @@
 # Story Workflow UI Plan
 
-> Moved from the retired `kindle-novellas` repo on 2026-11-25. Historical: it describes the FastAPI app that `novella_pipeline` replaced; current plan is [plan-2026-11-24.md](plan-2026-11-24.md). Links in it point at files in the old repo.
+> Moved from the retired `kindle-novellas` repo on 2026-11-25. Historical: it describes the FastAPI app that `novella_pipeline` replaced; current plan is [plan.md](plan.md). Links in it point at files in the old repo.
 
 The Novella Workflow app is built and runs locally: a FastAPI app that takes each chapter from outline to approval with a writer agent, Scott's own edit, and an editor agent. This doc describes the app as built (commit `9b49cd9`, Nov 22, 2026), what's left to build, and what the merge into MiddleWatch needs to settle. Setup and day-to-day use are in the [README](../README.md).
 

@@ -134,11 +134,42 @@ straightforward about disclosure (see below).
 1. Sign up at elevenlabs.io.
 2. **Subscribe to at least the Starter plan.** See the licensing note below —
    this is not optional for a monetized channel.
-3. Profile icon → **API Keys → Create API Key.** Copy it immediately.
+3. Profile icon → **API Keys → Create API Key.** Copy it immediately, then set
+   its permissions (below): new keys are restricted by default.
 4. Run `python3 -m story_pipeline.cli voices` and correct
    `voices.yaml` against what your account actually has, or run
    `python3 scripts/sync-voices.py`. The IDs shipped in `voices.yaml` are the common public
    voices and may not match.
+
+### API key permissions
+
+Change them at elevenlabs.io → **Developers** (left sidebar) → **API Keys** →
+**…** next to the key → **Edit**. Editing doesn't change the key string, so
+`.env` and the server need no update. Service-account keys live under profile
+icon → **Workspace settings → Service Accounts**.
+
+| Permission | Level | Why |
+|---|---|---|
+| Text to Speech | Access | Recording and auditions |
+| Voices | **Write** | Read only covers voices already in My Voices; Write is needed to add library voices (casting runs, `check_voices.py --add-missing`) |
+| Models | Read | Optional — only for `GET /v1/models` |
+
+Also check the key's **credit quota** and **IP allowlist**. An allowlisted key
+returns 403 from any other IP, so it can work on the Mac and fail on the
+Lightsail box, or the reverse.
+
+- **Models need no enabling.** The model is picked per request with `model_id`
+  (`elevenlabs.model` in `config.yaml`), and any voice works with any model.
+- **Library voices must be added before use.** A Voice Library voice has to be
+  in **My Voices** before the API will speak with it (`POST
+  /v1/voices/add/{public_user_id}/{voice_id}`, or "Add to My Voices" on the
+  site). Each takes a voice slot on the plan, so the add fails at the limit.
+  Casting runs and `check_voices.py --add-missing` add them automatically; a
+  "couldn't audition" voice is usually this step failing.
+
+Sources: [How do I authorize myself using an API key?](https://elevenlabs.io/docs/help-center/technical/how-do-i-authorize-myself-using-an-api-key.md),
+[API Keys](https://elevenlabs.io/docs/overview/administration/workspaces/api-keys),
+[Add shared voice](https://elevenlabs.io/docs/api-reference/voices/voice-library/share).
 
 ### The licensing trap
 

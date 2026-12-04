@@ -3,7 +3,7 @@
 An **Ambience** tab in the review server for making a soundscape either from an
 existing story or from a stand-alone prompt. Builds on
 [pipeline-design.md](pipeline-design.md); novellas are planned in
-[docs/novella/plan-2026-11-24.md](../novella/plan-2026-11-24.md).
+[docs/novella/plan.md](../novella/plan.md).
 
 ## Decisions
 

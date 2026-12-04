@@ -121,14 +121,45 @@ def test_rates_json_in_scratch_root_matches_real(repo_root):
     assert (repo_root / "ledger" / "rates.json").read_text() == L.RATES_JSON.read_text()
 
 
-def test_check_rates_draft_imports_harmlessly():
-    """Smoke import only: the module is a session draft with no import-time side effects."""
+def _load_check_rates():
     import importlib.util
     spec = importlib.util.spec_from_file_location(
-        "check_rates_draft", REPO_ROOT / "ledger" / "check_rates-2026-11-14.py")
+        "check_rates", REPO_ROOT / "ledger" / "check_rates.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
+    return mod
+
+
+def test_check_rates_paths_exist_in_rates_json():
+    """Every scraped rate points at a real providers.<p>.models.<m>.<unit> and has a source URL."""
+    mod = _load_check_rates()
+    rates = L.load_rates()
     assert mod.CHECKS
+    for c in mod.CHECKS:
+        assert mod.current_rate(rates, c) is not None, mod.label(c)
+        assert c.get("url") or rates["sources"].get(c["provider"]), mod.label(c)
+
+
+def test_check_rates_compares_without_network():
+    mod = _load_check_rates()
+    rates = L.load_rates()
+    gem = next(c for c in mod.CHECKS if c["provider"] == "gemini")
+    price = rates["providers"]["gemini"]["models"][gem["model"]]["images"]
+    page = f"pricing table gemini-3.1-flash-image output ${price + 0.01:.3f} per image"
+    results, changes = mod.run_checks(
+        rates, lambda url: page if url == rates["sources"]["gemini"] else "")
+    statuses = {name: status for status, name, _ in results}
+    assert statuses[mod.label(gem)] == "changed"
+    assert [c for c, _ in changes] == [gem]
+    assert all(s in ("changed", "not found") for s in statuses.values())
+
+
+def test_check_rates_reports_fetch_errors():
+    mod = _load_check_rates()
+    def boom(url):
+        raise OSError("offline")
+    results, changes = mod.run_checks(L.load_rates(), boom)
+    assert changes == [] and {r[0] for r in results} == {"error"}
 
 
 def test_every_tts_credit_model_has_a_rate():

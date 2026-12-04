@@ -41,7 +41,7 @@ A monorepo with two pipelines and the operations shared between them.
 |---|---|
 | `story_pipeline/` | Narrated short fiction → YouTube video. Six stages, then approve and publish (manual, `release.py`). |
 | `ambience_pipeline/` | Long-form soundscapes: `synth/` recipes, `mix.py` (streamed mix, LUFS gate), `bundle.py` (`ambience/<slug>/`, gitignored), `cli.py` (`new --scene`/`--from-story`, `approve`, `sound`, `audition`). Procedural layers only; concept agent not built. Page: `/ambience`. `docs/ambience/index.md` is the wiki. |
-| `novella_pipeline/` | Kindle novellas: bundles in `novellas/<series>/<slug>/`, chapter stages ported from kindle-novellas, numbered drafts, writer/editor via `story_pipeline.llm`. Page: `/novellas`. Plan: `docs/novella/plan-2026-11-24.md`. |
+| `novella_pipeline/` | Kindle novellas: bundles in `novellas/<series>/<slug>/`, chapter stages ported from kindle-novellas, numbered drafts, writer/editor via `story_pipeline.llm`. Page: `/novellas`. Plan: `docs/novella/plan.md`. |
 | `ledger/` | Shared spend and revenue, both pipelines. |
 | `docs/story/`, `docs/ambience/` | Documentation. `docs/story/index.md` is the wiki. |
 | `bibles/`, `stories/`, `config.yaml` | Resolve against cwd — see below. |
@@ -111,5 +111,5 @@ The older script checks still run on their own:
 ### Plan in progress
 
 Ambience page and novellas-in-middlewatch:
-`docs/novella/plan-2026-11-24.md` and `docs/ambience/review-ui-plan-2026-11-24.md`.
+`docs/novella/plan.md` and `docs/ambience/review-ui.md`.
 Do not promote any draft bible until Scott says so.

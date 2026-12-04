@@ -190,6 +190,11 @@ Signal from Kestrel          scifi      quiet-dread        $2.50    $3.36    $0.
 it is more than 90 days old. Every provider changes pricing and a stale rate
 card produces confident wrong numbers, which is worse than no numbers.
 
+`python3 ledger/check_rates.py` scrapes the pages in `sources` and reports any
+rate that differs; `--apply` asks before each change and before moving
+`rates_verified`. ElevenLabs (credits at the plan rate) and Higgsfield are
+checked by hand.
+
 An unknown provider, model, or unit raises immediately rather than recording
 zero. A pricing gap should fail at the call site, not surface as a suspiciously
 cheap story six months later.
