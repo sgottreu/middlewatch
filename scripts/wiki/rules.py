@@ -15,7 +15,7 @@ desc = {
  'bibles': 'Series canon: each series bible, its draft, changelog and notes, plus shared cast portraits. Resolves against the working directory.',
  'brand': 'Brand reference, not code: launch checklist, merch reference, messaging guide and the icon.',
  'casting': 'Casting workspace (currently empty).',
- 'docs': 'Documentation for each pipeline and for side projects. `docs/story/index.md` and `docs/ambience/index.md` are the pipeline wikis.',
+ 'docs': 'Documentation for each pipeline and for side projects. `docs/story/index.md` and `docs/ambience/index.md` are the pipeline wikis; `docs/ops/` covers the Lightsail agent server.',
  'ledger': 'Shared spend and revenue for both pipelines: per-call API costs, YouTube revenue import, break-even reports.',
  'novella_pipeline': 'Kindle novella pipeline: chapter stages, numbered drafts, writer and editor prompts.',
  'runs': 'Review UI job state: one folder per run with its stage log and meta.json. Gitignored, local to the machine that ran the stage.',
