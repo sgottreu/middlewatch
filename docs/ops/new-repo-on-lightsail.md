@@ -18,6 +18,61 @@ Scripts that go with this doc, in this repo:
 - `scripts/lightsail/start-agents.sh` → copy to `~/bin/start-agents.sh` on the server (section 8).
 - `scripts/env-to-1password.sh` → backs up local `.env` and config files to 1Password (To do, at the end).
 
+## 0. Install and sign in to Claude Code (once per server)
+
+Skip this if `claude --version` already works as the `agent` user. For building the whole server (instance size, OS packages, the `agent` user, sandbox settings), see [Lightsail server setup](lightsail-server-setup.md).
+
+Claude Code needs Ubuntu 20.04 or later and at least 4 GB of RAM; use 8 GB to run several agents at once. As the `agent` user:
+
+```bash
+curl -fsSL https://claude.ai/install.sh -o /tmp/claude-install.sh
+less /tmp/claude-install.sh                 # read it before running it
+bash /tmp/claude-install.sh                 # installs ~/.local/bin/claude; updates itself in the background
+grep -q '.local/bin' ~/.bashrc || echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
+source ~/.bashrc
+claude --version
+claude doctor                               # install health, settings errors, update status
+```
+
+Sign in with your Claude subscription, not an API key:
+
+```bash
+unset ANTHROPIC_API_KEY                     # a key in the environment takes over from the subscription
+claude auth login
+```
+
+The server has no browser. Press `c` to copy the login URL, open it on your laptop or phone, sign in, and paste the code back at "Paste code here if prompted". Then check it:
+
+```bash
+claude auth status --text                   # "Sign-in ends:" is your renewal date
+```
+
+In a session, `/status` should show your subscription. Remote Control only works with this login: when it expires, Remote Control sessions disconnect until you run `/login` again, so renew before the "Sign-in ends" date.
+
+## Keys and tokens
+
+Everything the server needs, in one place. Keep a copy of each GitHub token in 1Password; the server copy is the only other one. Nothing in this table ever goes in `repos.txt`, a `CLAUDE.md`, an issue or a commit.
+
+| Credential | Kind | How you make it | Where it lives on the server | What uses it | Expires |
+| --- | --- | --- | --- | --- | --- |
+| Claude login | Subscription sign-in (claude.ai) | `claude auth login` (step 0) | `~/.claude/.credentials.json`, mode 600 | Every interactive and Remote Control session | Yes. `claude auth status --text` shows when; renew with `/login` |
+| Deploy key, one per repo | SSH ed25519 key pair | `ssh-keygen` on the server (step 1); public half in the repo's Settings → Deploy keys | `~/.ssh/deploy_<alias>` plus a Host alias in `~/.ssh/config` | git clone, fetch and push for that one repo | No |
+| GitHub work token | Fine-grained personal access token | GitHub → Settings → Developer settings → Fine-grained tokens | The `gh` login (`gh auth login --with-token`) | Dispatcher creating issues and labels; workers claiming issues and opening PRs | Yes, the date you pick |
+| GitHub research token | Fine-grained personal access token, read-only | Same place | `~/.config/gh-research-token`, mode 600, passed as `GH_TOKEN=` only in commands you run | Listing your repos and reading their code (the `repos.txt` bootstrap in section 8) | Yes, the date you pick |
+| Optional: Anthropic API key | Console API key | platform.claude.com → API keys | Only inside a cron script, never in `~/.bashrc` | Unattended `claude -p --bare` jobs, billed per token | No, until revoked |
+| Optional: long-lived Claude token | `claude setup-token` | Run on the server, copy what it prints | An environment variable inside the script that uses it | Scripted `claude -p` runs on your subscription (not `--bare`); can't start Remote Control | 1 year |
+
+**GitHub token permissions.** On the fine-grained token page, set Resource owner to `sgottreu` and Repository access to **All repositories** (or "Only select repositories" if you want to add repos one at a time). Then set only these repository permissions; leave account permissions empty.
+
+| Permission | Work token | Research token |
+| --- | --- | --- |
+| Metadata | Read-only (added automatically) | Read-only (added automatically) |
+| Contents | Read-only | Read-only |
+| Issues | Read and write (issues, labels, comments) | No access |
+| Pull requests | Read and write | No access |
+
+Neither token can push code; pushing goes through each repo's deploy key. A fine-grained token only reaches repos owned by the resource owner you pick, so repos in a GitHub organization need their own token or the org's approval.
+
 ## 1. Make a deploy key for the repo
 
 ```bash
@@ -192,7 +247,7 @@ To talk to it, open `lightsail-dispatch` in the Claude mobile app and tap the mi
 
 ### One-time setup
 
-**1. Give the server GitHub API access with two tokens.** Deploy keys only cover git, not issues or PRs. Create two fine-grained personal access tokens in GitHub (Settings → Developer settings → Fine-grained tokens). Both can use **All repositories**, so new repos are covered without a new token. Set an expiry and a reminder to renew.
+**1. Give the server GitHub API access with two tokens.** Deploy keys only cover git, not issues or PRs. Create the work and research tokens described under [Keys and tokens](#keys-and-tokens), with the permissions in that table. With **All repositories**, new repos are covered without a new token. Set an expiry and a reminder to renew.
 
 | Token | Used by | Permissions | Stored as |
 | --- | --- | --- | --- |
