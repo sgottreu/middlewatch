@@ -60,3 +60,7 @@ voice-samples/
 
 # pytest
 .pytest_cache/
+
+# env-to-1password scan output (lists secret file paths)
+env-manifest.txt
+env-review.txt
