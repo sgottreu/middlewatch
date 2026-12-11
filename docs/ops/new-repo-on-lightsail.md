@@ -77,7 +77,7 @@ Neither token can push code; pushing goes through each repo's deploy key. A fine
 
 ```bash
 ssh-keygen -t ed25519 -f ~/.ssh/deploy_newrepo -N "" -C "lightsail-newrepo"
-cat ~/.ssh/deploy_newrepo.pub
+newrepo
 ```
 
 ## 2. Add the key to GitHub
