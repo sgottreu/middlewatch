@@ -191,10 +191,15 @@ current one.
 **Expand to novella** (`novella_pipeline/expand.py`). Free. Reads a story
 bundle's `manifest.json` + `outline.json` directly (not `Bundle.open`, which
 creates folders), creates `novellas/<series>/<story-slug>/` with the story's
-bible and genre pinned, series defaulting to the bible's, and writes `brief.md`:
-premise (logline + promise), genre/subgenre and tropes, cast with role, age,
-station, want and voice, setting, empty Tone and POV for Scott, and every
-chapter's beats under *Source Story Beats*. `manifest.source_story` records
+bible and genre pinned, series defaulting to the bible's, and writes `brief.md`
+with the same sections as the blank brief `new` writes (`BRIEF_SECTIONS` in
+`bundle.py`): premise (logline), genre/subgenre and tropes, promise to the
+reader, cast with role, age, station, want and voice, setting and intended
+ending, then every chapter's beats under *Source Story Beats*. Central conflict
+and stakes, world rules, tone, point of view and open questions are left for
+Scott, holding only their guidance note. Guidance notes are HTML comments: they
+don't count as body for the outliner's "Write the brief first" check, and
+they are stripped before the brief reaches any agent. `manifest.source_story` records
 path, arc, slug, title and length. The story is never written.
 
 **CLI.** `expand stories/<arc>/<slug> [--series --title --slug --target-words]`

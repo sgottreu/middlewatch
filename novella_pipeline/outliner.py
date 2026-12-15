@@ -26,7 +26,8 @@ from typing import Any, Callable
 from story_pipeline import llm, spend
 
 from . import prompts
-from .bundle import DEFAULT_BOOK_WORDS, Bundle, NovellaError
+from .bundle import (DEFAULT_BOOK_WORDS, Bundle, NovellaError, brief_body,
+                     strip_comments)
 from .prompts import CHAPTERS_MAX, CHAPTERS_MIN, _read, _tag
 from .workflow import Stage
 
@@ -61,9 +62,9 @@ class Result:
 
 
 def _has_body(text: str) -> bool:
-    """True when a Markdown file holds more than its headings (the templates
-    Bundle.create writes are headings only)."""
-    return any(l.strip() and not l.lstrip().startswith("#") for l in (text or "").splitlines())
+    """True when a Markdown file holds more than its headings and HTML comments
+    (the templates Bundle.create writes are headings and guidance comments)."""
+    return brief_body(text)
 
 
 def target_words(b: Bundle) -> int:
@@ -76,7 +77,7 @@ def user_prompt(b: Bundle, cfg: dict, note: str = "") -> str:
     if bible:
         # ideator=True: Story Ideas reach the outliner, as they reach the story ideator.
         parts.append(_tag("series_bible", bible.prompt_block(ideator=True)))
-    parts.append(_tag("story_brief", _read(b.brief_path)))
+    parts.append(_tag("story_brief", strip_comments(_read(b.brief_path))))
     outline = _read(b.outline_path)
     if _has_body(outline):
         parts.append(_tag("outline_notes", outline))
