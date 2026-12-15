@@ -19,6 +19,7 @@ from typing import Any
 
 from story_pipeline import bibles
 
+from . import bundle
 from .bundle import DEFAULT_BOOK_WORDS, Bundle, NovellaError
 
 
@@ -54,32 +55,33 @@ def _cast_line(c: dict) -> str:
 
 
 def brief_md(title: str, story_ref: str, manifest: dict, o: dict) -> str:
+    """The brief, with the same sections as the blank one Bundle.create writes.
+    Sections the story does not supply (conflict and stakes, world rules, tone,
+    point of view, open questions) keep their guidance note and read as empty."""
     p = manifest.get("pinned", {})
     genre = o.get("genre") or p.get("genre") or ""
     sub = o.get("subgenre") or p.get("flavor") or ""
-    out = [f"# {title}: Story Brief", "",
-           f"> Expanded from the story *{o.get('title', '')}* (`{story_ref}`), "
-           f"a {o.get('length_min') or p.get('length_min') or '?'}-minute narrated "
-           "story. Its beats are below as source material: the novella keeps its "
-           "premise and cast and has room to deepen them.", "",
-           "## Premise", "", str(o.get("logline") or "").strip(), ""]
-    if o.get("promise"):
-        out += ["**Promise to the reader:** " + str(o["promise"]).strip(), ""]
-    out += ["## Genre", "", f"{genre}" + (f" / {sub}" if sub else ""), ""]
+    genre_lines = [f"{genre}" + (f" / {sub}" if sub else "")] if (genre or sub) else []
     if o.get("tropes"):
-        out += ["Tropes:", ""] + [f"- {t}" for t in o["tropes"]] + [""]
-    out += ["## Main Characters", ""]
-    out += [_cast_line(c) for c in o.get("cast", [])] + [""]
-    out += ["## Setting", "", str(o.get("setting") or "").strip(), "",
-            "## Tone", "", "",
-            "## Point of View and Tense", "", "",
-            "## Intended Ending", "",
-            "As the story ends (its last chapter's beats below), unless changed here.", "",
-            "## Source Story Beats", ""]
+        genre_lines += ["", "Tropes:", ""] + [f"- {t}" for t in o["tropes"]]
+    fill = {
+        "Premise": str(o.get("logline") or ""),
+        "Genre": "\n".join(genre_lines),
+        "Promise to the Reader": str(o.get("promise") or ""),
+        "Main Characters": "\n".join(_cast_line(c) for c in o.get("cast", [])),
+        "Setting": str(o.get("setting") or ""),
+        "Intended Ending": "As the story ends (its last chapter's beats below), "
+                           "unless changed here.",
+    }
+    intro = (f"> Expanded from the story *{o.get('title', '')}* (`{story_ref}`), "
+             f"a {o.get('length_min') or p.get('length_min') or '?'}-minute narrated "
+             "story. Its beats are below as source material: the novella keeps its "
+             "premise and cast and has room to deepen them.")
+    extra = ["## Source Story Beats", ""]
     for ch in o.get("chapters", []):
-        out += [f"### {ch.get('n', '?')}. {ch.get('title', '')}", ""]
-        out += [f"- {b}" for b in ch.get("beats", [])] + [""]
-    return "\n".join(out)
+        extra += [f"### {ch.get('n', '?')}. {ch.get('title', '')}", ""]
+        extra += [f"- {b}" for b in ch.get("beats", [])] + [""]
+    return bundle.brief_md(title, fill, intro=intro, extra=extra)
 
 
 def expand(cfg: dict, story_path: str | Path, series: str | None = None,
