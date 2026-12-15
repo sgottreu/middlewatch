@@ -113,3 +113,10 @@ The older script checks still run on their own:
 Ambience page and novellas-in-middlewatch:
 `docs/novella/plan.md` and `docs/ambience/review-ui.md`.
 Do not promote any draft bible until Scott says so.
+
+## Builder rules
+
+@~/src/ops/builder/RULES.md
+
+The shared builder rules above come from the ops repo on the agent server. On branches,
+pushing, PRs and messaging the dispatcher, they win over this file.
