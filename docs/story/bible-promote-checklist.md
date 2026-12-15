@@ -2,6 +2,15 @@
 
 Use this in voice sessions while working on a series draft (`bibles/<name>/<name>.draft.md`). It lists everything the review app's **Promote** needs, and how to write each item in the draft so the converter picks it up. Last checked against the code on 2026-11-20 (`story_pipeline/bible_promote.py`, `bibles.validate`).
 
+**See what's missing in one run** (free, no model calls, never writes to the draft), from the repo root:
+
+```bash
+python3 -m story_pipeline.cli bible missing broken-edges   # one draft
+python3 -m story_pipeline.cli bible missing                # every bibles/<name>/<name>.draft.md
+```
+
+It prints each draft's missing items as Blocking / Recommended / Optional, matching the three parts below, with the missing fields listed per character. It parses the draft the same way **Promote** does and runs the same `bible check`, so anything it lists as blocking is something Promote would refuse. It exits non-zero when any draft has a blocking item. A gender the converter only guessed shows as `gender (only guessed)`.
+
 **How to use it in voice:** pick a series, go through Part 1 (blocking) first, then Part 2 (strongly recommended), then Part 3 (optional). For each item, say what's there, ask Scott for what's missing, and give him the exact line to add to the draft. Don't invent facts; if Scott hasn't decided, leave it and note it under Open Questions.
 
 ---
