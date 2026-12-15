@@ -37,6 +37,7 @@ COMMANDS = {
     ("bible", "new", "x", "--genre", "regency"): "cmd_bible_new",
     ("bible", "check"): "cmd_bible_check", ("bible", "log", "x"): "cmd_bible_log",
     ("bible", "promote", "x"): "cmd_bible_promote",
+    ("bible", "missing"): "cmd_bible_missing",
     ("revise", "s", "fb"): "cmd_revise", ("approve", "s"): "cmd_approve",
     ("publish", "s", "u"): "cmd_publish", ("write", "s"): "cmd_write",
     ("redraft", "s", "--chapter", "1"): "cmd_redraft", ("design", "s"): "cmd_design",

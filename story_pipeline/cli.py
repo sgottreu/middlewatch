@@ -240,6 +240,30 @@ def cmd_bible_log(args, cfg):
     print(f"Logged to {log} as {author}.")
 
 
+def cmd_bible_missing(args, cfg):
+    """What a draft bible still lacks before promote. Free; reads only."""
+    from . import bible_missing as bm
+    from . import bible_promote as bp
+
+    root = cfg["bibles_dir"]
+    names = [args.name] if args.name else bm.drafts(root)
+    if not names:
+        print(f"No drafts in {root}/ (looking for <name>/<name>.draft.md).")
+        return
+    blocked = []
+    for i, name in enumerate(names):
+        try:
+            r = bm.report(name, cfg, root)
+        except bp.PromoteError as e:
+            sys.exit(str(e))
+        print(("\n" if i else "") + bm.format_report(r))
+        if r.blocked:
+            blocked.append(name)
+    if blocked:
+        sys.exit(f"\nBlocking items missing in: {', '.join(blocked)}. "
+                 "Promote refuses until they are added.")
+
+
 def cmd_bible_promote(args, cfg):
     """Promote `<name>.draft.md` into `<name>.md`. Free; no model calls."""
     from . import bible_promote as bp
@@ -952,6 +976,11 @@ def main(argv=None):
     bc = bnew_sub.add_parser("check", help="validate a bible; free, no API calls")
     bc.add_argument("name", nargs="?", help="omit to check every bible")
     bc.set_defaults(fn=cmd_bible_check)
+
+    bm_ = bnew_sub.add_parser(
+        "missing", help="list what a draft bible still lacks before promote; free")
+    bm_.add_argument("name", nargs="?", help="omit to check every draft")
+    bm_.set_defaults(fn=cmd_bible_missing)
 
     bl = bnew_sub.add_parser("log", help="record or show a bible's change history")
     bl.add_argument("name")
