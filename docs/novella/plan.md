@@ -256,7 +256,10 @@ groups. `--section NAME` takes one book's heading out of a larger file, up to
 the next heading at its level. `--bible NAME` names the bible it would use, as
 `--bible` does for `cli new`. Sections may be at any heading level below the
 title. Cast, Ending, Point of View, Conflict and Promise are accepted for the
-template's own headings, and the cast may be a `| Name | Role |` table. If the
+template's own headings, and so are "The world's magic", Magic, Magic System and
+"How magic works" for World Rules (`SECTION_ALIASES` has the full list; the
+template's own heading wins when both are there). The cast may be a
+`| Name | Role |` table. If the
 brief has no Genre section, the genre comes from an installed genre named in
 its opening lines ("a cozy fantasy novel"). With no bundle, the outline,
 chapter 1 and pinned-target checks become one error saying how to create it.
