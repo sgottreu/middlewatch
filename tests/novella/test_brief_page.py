@@ -1,0 +1,378 @@
+"""The Briefs page and its API (story_pipeline/review/brief_api.py) through the
+real review server. Briefs are written for the test; no model is called."""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import pytest
+
+from novella_pipeline.bundle import Bundle
+from story_pipeline import brief as audio_brief
+from story_pipeline import cli as story_cli
+from story_pipeline import genres
+from story_pipeline.review import brief_api, server
+
+PAGE = Path(server.__file__).with_name("briefs.html")
+
+# One book's section, pasted whole: its own ## heading wraps ### sections.
+NOVELLA = """## Lanternfold (in development)
+
+A standalone cozy fantasy novel, about 50,000 to 60,000 words in 15 to 20 chapters.
+
+### Premise
+
+A glassblower restores a town's broken lanterns over one autumn.
+
+### The world's magic
+
+Lanterns hold the light of whoever last carried them.
+
+### Cast
+
+| Character | Role |
+| --- | --- |
+| Odile | Glassblower |
+| Bram Tolley | Lamplighter |
+
+### Ending
+
+The last lantern is lit by the whole town.
+
+### The lantern list
+
+- the chapel lantern
+"""
+
+NOTES_FILE = "# Ideas\n\nIntro.\n\n" + NOVELLA + "\n## Possible ideas\n\n### Other\n\nA 30-minute episode.\n"
+
+AUDIO = """# The Ferryman
+
+A 30-minute narrated story.
+
+## Genre
+
+regency / slice_of_life
+
+## Premise
+
+A ferryman carries the same passenger across every evening for a week.
+
+## Tone
+
+Quiet, a little eerie.
+
+## Music cues
+
+Strings at the end.
+"""
+
+PLAIN = "# Something\n\n## Premise\n\nTwo people meet at a bus stop.\n"
+
+
+@pytest.fixture
+def no_paid(fake_llm, started):
+    """Nothing here may call a model or start a job: fake_llm has no replies
+    (a call would fail) and `started` records any job."""
+    yield
+    assert fake_llm.calls == [] and started == []
+
+
+def nothing_written(repo_root):
+    assert not list((repo_root / "novellas").glob("*/*/manifest.json")) \
+        if (repo_root / "novellas").exists() else True
+    assert not (repo_root / "briefs").exists()
+
+
+def fields_of(parsed: dict) -> dict:
+    return {f["heading"]: f["text"] for f in parsed["fields"]}
+
+
+def edit(parsed: dict, **settings) -> dict:
+    return {"form": parsed["form"], "title": parsed["title"], "intro": parsed["intro"],
+            "fields": fields_of(parsed), "unplaced": parsed["unplaced"], **settings}
+
+
+def flag_error(capsys, *argv) -> str:
+    """The last line argparse prints for `story_pipeline <argv>`."""
+    with pytest.raises(SystemExit):
+        story_cli.main(list(argv))
+    return capsys.readouterr().err.strip().splitlines()[-1]
+
+
+# ------------------------------------------------------------------ page
+
+
+def test_registered_and_served(client):
+    assert brief_api in server.PLUGINS and server.RELEASERS["brief"] is brief_api.release
+    r = client.get("/briefs")
+    assert r.status == 200 and "text/html" in r.header("Content-Type")
+    t = r.text
+    for s in ('href="/common.css"', 'src="/common.js"', 'MW.nav($("pages"), "Briefs")',
+              'name="viewport"', 'rel="manifest"', "armed(", "Confirm — paid call"):
+        assert s in t
+    assert client.get("/briefs.html").status == 200
+
+
+def test_tab_listed():
+    js = (Path(server.__file__).with_name("common.js")).read_text()
+    assert '["Briefs", "/briefs"]' in js
+
+
+def test_every_api_url_on_the_page_is_a_route(client, no_paid):
+    urls = set(re.findall(r"`(/api/brief[^`]*)`", PAGE.read_text()))
+    assert len(urls) >= 7
+    for url in urls:
+        real = url.replace("${saved}", "nope")
+        post = any(real.endswith(x) for x in ("/parse", "/check", "/save", "/run", "/cancel"))
+        r = client.post(real, {}) if post else client.get(real)
+        assert not (r.status == 404 and r.json == {"error": "not found"}), url
+        assert r.status != 500, (url, r.text)
+
+
+def test_options(client, bible):
+    d = client.get("/api/brief").json
+    assert bible in d["bibles"] and "regency" in d["genres"]
+    assert [x["value"] for x in d["novella_lengths"]] == ["novella", "short-novel"]
+    assert d["audio_lengths"] == [15, 30] and d["saved"] == []
+
+
+# ------------------------------------------------------------------ parse
+
+
+def test_parse_pasted_section_guesses_novella(client, repo_root, no_paid):
+    d = client.post("/api/brief/parse", {"text": NOVELLA}).json
+    assert d["form"] == "novella" and d["guessed"] and d["title"] == "Lanternfold"
+    assert d["verdict"].startswith("Guessed novella: '50,000 to 60,000 words', "
+                                   "'15 to 20 chapters'")
+    assert d["settings"]["length"] == "short-novel" and d["settings"]["genre"] == "fantasy"
+    f = {x["heading"]: x for x in d["fields"]}
+    for h in ("Premise", "Main Characters", "World Rules", "Intended Ending"):
+        assert f[h]["text"], h
+    assert f["Main Characters"]["found_as"] == "Cast"
+    assert f["World Rules"]["found_as"] == "The world's magic"
+    assert all(f[h]["guide"] for h in f)
+    empty = {h for h, x in f.items() if not x["text"]}
+    assert empty == {"Promise to the Reader", "Central Conflict and Stakes", "Setting", "Tone",
+                     "Point of View and Tense", "Open Questions This Book May Settle"}
+    assert d["unplaced"] == [{"heading": "The lantern list", "text": "- the chapel lantern"}]
+    c = d["check"]
+    assert c["form"] == "novella" and c["blocked"]
+    assert any("## Setting is empty" in x["message"] for x in c["writer"])
+    assert any(x["message"] == "no bible named" for x in c["writer"])
+    assert "## World Rules\n\nLanterns hold" in c["markdown"]
+    nothing_written(repo_root)
+
+
+def test_parse_one_section_of_a_notes_file(client, no_paid):
+    d = client.post("/api/brief/parse", {"text": NOTES_FILE, "section": "Lanternfold"}).json
+    assert d["form"] == "novella" and d["title"] == "Lanternfold"
+    assert "episode" not in str(d["clues"])          # the other idea is not read
+    r = client.post("/api/brief/parse", {"text": NOTES_FILE, "section": "Nope"})
+    assert r.status == 400 and "no heading starting 'Nope'" in r.json["error"]
+
+
+def test_parse_audio(client, no_paid):
+    d = client.post("/api/brief/parse", {"text": AUDIO}).json
+    assert d["form"] == "audio" and "settings" not in d
+    f = fields_of(d)
+    assert list(f) == [h for h, _ in audio_brief.BRIEF_SECTIONS]
+    assert f["Genre"] == "regency / slice_of_life" and f["Length"] == "30"
+    assert d["unplaced"] == [{"heading": "Music cues", "text": "Strings at the end."}]
+    c = d["check"]
+    assert c["form"] == "audio" and not c["blocked"]
+    assert {x["where"] for x in c["findings"]} >= {"Main Characters", "Setting"}
+
+
+def test_couldnt_tell_then_pick(client, no_paid):
+    d = client.post("/api/brief/parse", {"text": PLAIN}).json
+    assert d["form"] is None and d["fields"] == [] and "check" not in d
+    assert d["verdict"].startswith("Couldn't tell novella from audio story")
+    d = client.post("/api/brief/parse", {"text": PLAIN, "form": "audio"}).json
+    assert d["form"] == "audio" and not d["guessed"] and d["verdict"] == "audio, as named"
+    assert fields_of(d)["Premise"] == "Two people meet at a bus stop."
+
+
+def test_switch_resorts_into_the_other_template(client, no_paid):
+    novella = client.post("/api/brief/parse", {"text": NOVELLA}).json
+    audio = client.post("/api/brief/parse", {"text": NOVELLA, "form": "audio"}).json
+    assert audio["form"] == "audio" and not audio["guessed"]
+    assert list(fields_of(audio)) == [h for h, _ in audio_brief.BRIEF_SECTIONS]
+    assert fields_of(audio)["Main Characters"] == fields_of(novella)["Main Characters"]
+    # World Rules has no place in the audio template, so it comes back unplaced
+    assert {"heading": "The world's magic",
+            "text": "Lanterns hold the light of whoever last carried them."} in audio["unplaced"]
+    back = client.post("/api/brief/parse", {"text": NOVELLA, "form": "novella"}).json
+    assert fields_of(back) == fields_of(novella)
+
+
+def test_parse_refuses_empty_and_bad_form(client, no_paid):
+    assert client.post("/api/brief/parse", {"text": "  "}).status == 400
+    r = client.post("/api/brief/parse", {"text": PLAIN, "form": "poem"})
+    assert r.status == 400 and "novella, audio" in r.json["error"]
+
+
+# ------------------------------------------------------------------ check
+
+
+def test_check_novella_follows_edits(client, bible, no_paid):
+    d = client.post("/api/brief/parse", {"text": NOVELLA}).json
+    body = edit(d, bible=bible, length="short-novel")
+    before = client.post("/api/brief/check", body).json
+    assert any("## Setting is empty" in x["message"] for x in before["writer"])
+    body["fields"]["Setting"] = "A hill town in autumn."
+    after = client.post("/api/brief/check", body).json
+    assert not any("## Setting is empty" in x["message"] for x in after["writer"])
+    assert not any(x["message"] == "no bible named" for x in after["writer"])
+    assert "## Setting\n\nA hill town in autumn." in after["markdown"]
+    assert "## The lantern list" in after["markdown"]
+    bad = client.post("/api/brief/check", {**body, "length": "epic"})
+    assert bad.status == 400 and "no book length" in bad.json["error"]
+
+
+@pytest.mark.parametrize("field,value,argv", [
+    ("Genre", "nonsense", ("new", "--genre", "nonsense")),
+    ("Length", "45", ("new", "--length", "45")),
+    ("Length", "half an hour", ("new", "--length", "half an hour")),
+])
+def test_check_audio_bad_setting_gets_the_flags_error(client, capsys, no_paid, field, value, argv):
+    want = flag_error(capsys, *argv)
+    d = client.post("/api/brief/parse", {"text": AUDIO}).json
+    body = edit(d)
+    body["fields"][field] = value
+    c = client.post("/api/brief/check", body).json
+    errs = [x["message"] for x in c["findings"] if x["error"]]
+    assert errs == [want.removeprefix("story_pipeline new: error: ")] and c["blocked"]
+
+
+def test_check_audio_empty_genre_needs_a_bible(client, bible, no_paid):
+    d = client.post("/api/brief/parse", {"text": AUDIO}).json
+    body = edit(d)
+    body["fields"]["Genre"] = ""
+    c = client.post("/api/brief/check", body).json
+    assert "need a --genre, or a --bible that declares one" in \
+        [x["message"] for x in c["findings"] if x["error"]]
+    body["fields"]["Series Bible"] = bible
+    assert not client.post("/api/brief/check", body).json["blocked"]
+    body["fields"]["Series Bible"] = "nope"
+    c = client.post("/api/brief/check", body).json
+    assert any(x["where"] == "Series Bible" and x["error"] for x in c["findings"])
+
+
+def test_check_audio_unknown_subgenre(client, no_paid):
+    d = client.post("/api/brief/parse", {"text": AUDIO}).json
+    body = edit(d)
+    body["fields"]["Genre"] = "regency / space_opera"
+    c = client.post("/api/brief/check", body).json
+    with pytest.raises(ValueError) as e:
+        genres.load("regency").validate_subgenre("space_opera")
+    assert [x["message"] for x in c["findings"] if x["error"]] == [str(e.value)]
+
+
+# ------------------------------------------------------------------ save
+
+
+def test_save_novella_creates_the_book(client, cfg, bible, repo_root, no_paid):
+    d = client.post("/api/brief/parse", {"text": NOVELLA}).json
+    body = edit(d, bible=bible, length="short-novel", series="")
+    body["fields"]["Tone"] = "Warm and unhurried."
+    r = client.post("/api/brief/save", body).json
+    assert r["form"] == "novella" and r["slug"] == "lanternfold"
+    assert r["url"] == "/novellas#/n/lanternfold"
+    b = Bundle.open(repo_root / "novellas" / "glass-roads" / "lanternfold")
+    assert b.pinned("length") == "short-novel" and b.pinned("bible") == bible
+    assert b.pinned("series") == "Glass Roads" and b.pinned("genre") == "fantasy"
+    md = b.brief_path.read_text()
+    assert md == client.post("/api/brief/check", body).json["markdown"]
+    assert "## Tone\n\nWarm and unhurried." in md and "## The lantern list" in md
+    again = client.post("/api/brief/save", body)
+    assert again.status == 400 and "already exists" in again.json["error"]
+    # and it is on the Novellas board
+    assert client.get("/api/novella").json["series"][0]["novellas"][0]["slug"] == "lanternfold"
+
+
+def test_save_novella_needs_a_series(client, no_paid):
+    d = client.post("/api/brief/parse", {"text": NOVELLA}).json
+    r = client.post("/api/brief/save", edit(d, bible="", length="novella"))
+    assert r.status == 400 and "series" in r.json["error"]
+
+
+def test_save_audio_writes_a_brief_new_reads(client, repo_root, monkeypatch, capsys, no_paid):
+    d = client.post("/api/brief/parse", {"text": AUDIO}).json
+    body = edit(d)
+    body["fields"]["Setting"] = "A river crossing in November."
+    r = client.post("/api/brief/save", body).json
+    assert r["form"] == "audio" and r["name"] == "the-ferryman"
+    path = repo_root / "briefs" / "the-ferryman.md"
+    assert r["path"] == "briefs/the-ferryman.md"
+    assert r["command"] == "python3 -m story_pipeline.cli new --brief briefs/the-ferryman.md"
+    flags, notes = audio_brief.read(path)
+    assert flags == ["--genre", "regency", "--subgenre", "slice_of_life", "--length", "30"]
+    assert "A river crossing in November." in notes and "### Music cues" in notes
+    # story_pipeline new --brief accepts it (ideator faked)
+    seen = {}
+    monkeypatch.setattr(story_cli.text, "ideate", lambda cfg, sd, g, s, n, b, length_min=None: (
+        seen.update(genre=g, length=length_min, notes=n), (_ for _ in ()).throw(RuntimeError("stop")))[1])
+    with pytest.raises(RuntimeError):
+        story_cli.main(["new", "--brief", str(path)])
+    assert seen["genre"] == "regency" and seen["length"] == 30 and "ferryman" in seen["notes"]
+    assert client.get("/api/brief").json["saved"] == ["the-ferryman"]
+
+
+def test_save_audio_will_not_overwrite_unasked(client, repo_root, no_paid):
+    d = client.post("/api/brief/parse", {"text": AUDIO}).json
+    body = edit(d, name="ferry")
+    assert client.post("/api/brief/save", body).status == 200
+    body["fields"]["Tone"] = "Changed."
+    r = client.post("/api/brief/save", body)
+    assert r.status == 400 and "already exists" in r.json["error"]
+    assert "Changed." not in (repo_root / "briefs" / "ferry.md").read_text()
+    assert client.post("/api/brief/save", {**body, "overwrite": True}).status == 200
+    assert "Changed." in (repo_root / "briefs" / "ferry.md").read_text()
+
+
+@pytest.mark.parametrize("name", ["../ferry", "Ferry", "a/b", ".hidden", "x" * 90])
+def test_save_audio_refuses_bad_names(client, repo_root, no_paid, name):
+    d = client.post("/api/brief/parse", {"text": AUDIO}).json
+    r = client.post("/api/brief/save", edit(d, name=name))
+    assert r.status == 400 and "not a brief name" in r.json["error"]
+    assert not list(repo_root.rglob("ferry.md"))
+
+
+def test_save_needs_a_form(client, no_paid):
+    r = client.post("/api/brief/save", {"form": "", "fields": {}})
+    assert r.status == 400 and "form must be" in r.json["error"]
+
+
+# ------------------------------------------------------------------ the paid ideator
+
+
+def test_run_ideator_starts_a_job(client, repo_root, fake_llm, started):
+    d = client.post("/api/brief/parse", {"text": AUDIO}).json
+    client.post("/api/brief/save", edit(d, name="ferry"))
+    assert started == []                                # saving started nothing
+    r = client.post("/api/brief/saved/ferry/run", {})
+    assert r.status == 200 and r.json["ok"]
+    [j] = started
+    assert j["key"] == "brief-ferry" and j["stage"] == "ideate"
+    assert j["argv"][1:3] == ["-m", "story_pipeline.cli"]
+    assert j["argv"][-3:] == ["new", "--brief", "briefs/ferry.md"]
+    assert j["extra"]["pipeline"] == "brief"
+    assert fake_llm.calls == []                         # the job, not the server, pays
+
+
+def test_run_ideator_refused_free(client, repo_root, no_paid):
+    (repo_root / "briefs").mkdir()
+    (repo_root / "briefs" / "bad.md").write_text("# Bad\n\n## Genre\n\nnonsense\n")
+    r = client.post("/api/brief/saved/bad/run", {})
+    assert r.status == 400 and "Fix the brief first: Genre: argument --genre" in r.json["error"]
+    assert client.post("/api/brief/saved/missing/run", {}).status == 404
+    assert client.post("/api/brief/saved/..%2Fx/run", {}).status == 400
+
+
+def test_job_log_cancel_routes(client, runs_dir, no_paid):
+    assert client.get("/api/brief/saved/ferry/job").json["state"] == "none"
+    assert client.get("/api/brief/saved/ferry/log?from=0").status == 200
+    r = client.post("/api/brief/saved/ferry/cancel", {})
+    assert r.status == 400 and "nothing is running for brief-ferry" in r.json["error"]
+    assert client.get("/api/brief/saved/..%2Fx/job").status == 400

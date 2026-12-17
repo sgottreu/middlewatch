@@ -286,3 +286,28 @@ def test_cli_makes_no_model_call(notes_file, capsys, monkeypatch):
     monkeypatch.setattr(llm, "complete", lambda *a, **k: pytest.fail("paid call"))
     monkeypatch.setattr(llm, "complete_json", lambda *a, **k: pytest.fail("paid call"))
     run(capsys, "parse-brief", str(notes_file), "--section", "Lanternfold", "--json")
+
+
+# ------------------------------------------------------------------ pasted text
+
+
+def test_a_pasted_section_is_unwrapped():
+    _, body = brief_text.extract_section(NOTES, "Lanternfold", None)
+    r = brief_parse.parse_pasted("## Lanternfold (in development)\n\n" + body)
+    assert r.title == "Lanternfold" and r.form == "novella"
+    assert r.found_as["Main Characters"] == "Cast"
+
+
+@pytest.mark.parametrize("text", [
+    "## Premise\n\nA fox.\n\n### Detail\n\nmore\n",          # a template section, kept
+    "## Book\n\nA fox.\n\n## Other\n\nb\n",                  # two at the top level
+    "Intro first.\n\n## Book\n\n### Premise\n\nA fox.\n",     # text before the heading
+    "## Book\n\nA fox.\n",                                    # nothing under it
+])
+def test_unwrap_leaves_other_briefs_alone(text):
+    assert brief_parse.unwrap(text) == ("", text)
+
+
+def test_parse_pasted_section_and_crlf():
+    r = brief_parse.parse_pasted(NOTES.replace("\n", "\r\n"), "Lanternfold")
+    assert r.title == "Lanternfold" and r.sections["Premise"].startswith("A glassblower")

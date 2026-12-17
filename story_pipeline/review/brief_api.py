@@ -1,0 +1,351 @@
+"""The Briefs page: paste a story brief, sort it into the novella or audio-story
+template, fill in what is missing, and save it where its pipeline reads it.
+
+A plugin of the review server (see server.PLUGIN_MODULES). It must not import
+server — that module is still loading when this one is imported.
+
+Everything here is free except one action. Parsing (novella_pipeline.brief_parse)
+and checking (novella_pipeline.check for a novella; the `new` flags' own rules for
+an audio story) call no model, and nothing is written until a save:
+
+- a novella is created with the novella pipeline's `Bundle.create` (title,
+  series, genre, bible, length), and the brief becomes its `brief.md`;
+- an audio brief is written to `briefs/<name>.md` (`briefs_dir` in config), a
+  file `python3 -m story_pipeline.cli new --brief` reads.
+
+The one paid action is running the ideator on a saved audio brief. It runs as a
+detached job through `runner.start_command(key="brief-<name>", ...)`, like the
+novella outliner, and the page arms it first.
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+import tempfile
+from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlparse
+
+from novella_pipeline import brief_parse
+from novella_pipeline import check as ncheck
+from novella_pipeline import lengths as nlengths
+from novella_pipeline.brief_text import asked_lengths, genre_of
+from novella_pipeline.bundle import BRIEF_SECTIONS as NOVELLA_SECTIONS
+from novella_pipeline.bundle import Bundle as NovellaBundle
+
+from . import runner
+from .. import bibles, genres
+from .. import brief as audio_brief
+from ..agents.text import LENGTHS as AUDIO_LENGTHS
+from ..bundle import slugify
+
+PIPELINE = "brief"
+PAGE = Path(__file__).with_name("briefs.html")
+_NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,79}")
+
+GUIDES = {"novella": dict(NOVELLA_SECTIONS), "audio": dict(audio_brief.BRIEF_SECTIONS)}
+
+
+def release(cfg: dict, meta: dict) -> None:
+    """Nothing to put back: the ideator writes a story bundle only once its
+    reply is complete, so a job killed part-way leaves nothing behind."""
+    return None
+
+
+def _briefs_dir(cfg: dict) -> Path:
+    return Path(cfg.get("briefs_dir") or "briefs")    # config.DEFAULTS: briefs
+
+
+def _bibles_dir(cfg: dict) -> str:
+    return cfg.get("bibles_dir") or "bibles"
+
+
+def _brief_path(cfg: dict, name: str) -> Path:
+    """briefs/<name>.md, with the name confined to a plain slug."""
+    if not _NAME.fullmatch(name or ""):
+        raise ValueError(f"not a brief name: {name!r} (lowercase letters, digits and -)")
+    return _briefs_dir(cfg) / f"{name}.md"
+
+
+# --------------------------------------------------------------------------- #
+# Reads
+# --------------------------------------------------------------------------- #
+
+
+def options(cfg: dict) -> dict:
+    """What the page's selects offer, and the saved audio briefs."""
+    d = _briefs_dir(cfg)
+    return {
+        "bibles": bibles.available(_bibles_dir(cfg)),
+        "genres": genres.available(),
+        "novella_lengths": [{"value": k, "label": v["label"]}
+                            for k, v in nlengths.LENGTHS.items()],
+        "audio_lengths": sorted(AUDIO_LENGTHS),
+        "saved": sorted(p.stem for p in d.glob("*.md")) if d.is_dir() else [],
+        "briefs_dir": str(d),
+    }
+
+
+def _novella_length(text: str) -> str:
+    """The book length the brief's prose asks for, if exactly one fits it."""
+    chapters, words = asked_lengths(text)
+    fit = nlengths.fitting(chapters[0] if chapters else None, words[0] if words else None)
+    return fit[0] if (chapters or words) and len(fit) == 1 else ""
+
+
+def _fields(r: brief_parse.Parsed, form: str) -> list[dict]:
+    return [{"heading": h, "guide": GUIDES[form][h], "text": r.sections.get(h, ""),
+             "found_as": r.found_as.get(h, ""), "derived": r.derived.get(h, "")}
+            for h in brief_parse.TEMPLATES[form]]
+
+
+def parse(cfg: dict, body: dict) -> dict:
+    """Sort pasted text into a template. With `form`, that template and no
+    guess; without, the parser's guess, which may be none."""
+    text = body.get("text") or ""
+    if not text.strip():
+        raise ValueError("Paste a brief first.")
+    form = body.get("form") or None
+    r = brief_parse.parse_pasted(text, body.get("section") or None, form)
+    out = {"form": r.form, "guessed": r.guessed, "verdict": r.verdict, "clues": r.clues,
+           "title": r.title, "intro": r.intro,
+           "unplaced": [{"heading": h, "text": t} for h, t in r.unplaced]}
+    if not r.form:
+        out["fields"] = []
+        return out
+    out["fields"] = _fields(r, r.form)
+    whole = "\n".join([r.intro] + list(r.sections.values()))
+    if r.form == "novella":
+        out["settings"] = {"length": _novella_length(whole) or nlengths.DEFAULT_LENGTH,
+                           "genre": genre_of(r.sections.get("Genre", "")),
+                           "bible": "", "series": ""}
+    out["check"] = check(cfg, {**_draft_of(out), "form": r.form,
+                               **out.get("settings", {})})
+    return out
+
+
+def _draft_of(parsed: dict) -> dict:
+    return {"title": parsed["title"], "intro": parsed["intro"],
+            "fields": {f["heading"]: f["text"] for f in parsed["fields"]},
+            "unplaced": parsed["unplaced"]}
+
+
+def _parsed(body: dict) -> brief_parse.Parsed:
+    """The page's edited form, back into a parse result to render."""
+    form = body.get("form")
+    if form not in brief_parse.FORMS:
+        raise ValueError("form must be novella or audio")
+    fields = body.get("fields") or {}
+    if not isinstance(fields, dict):
+        raise ValueError("fields must be an object of section -> text")
+    sections = {h: str(fields.get(h) or "").replace("\r\n", "\n").strip()
+                for h in brief_parse.TEMPLATES[form]}
+    unplaced = [(str(u.get("heading") or "").strip(), str(u.get("text") or "").strip())
+                for u in (body.get("unplaced") or []) if isinstance(u, dict)]
+    return brief_parse.Parsed(form=form, guessed=False, clues={}, sections=sections,
+                              title=str(body.get("title") or "").strip(),
+                              intro=str(body.get("intro") or "").strip(),
+                              unplaced=[u for u in unplaced if u[0] or u[1]])
+
+
+def markdown(body: dict) -> str:
+    return brief_parse.render(_parsed(body))
+
+
+def _finding(f) -> dict:
+    return {"error": f.error, "where": f.where, "message": f.message, "fix": f.fix}
+
+
+def _novella_check(cfg: dict, md: str, bible: str, length: str) -> dict:
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d) / "brief.md"
+        p.write_text(md)
+        r = ncheck.check(ncheck.PlainBrief(p, bible=bible, length=length or None), cfg)
+    return {"bible_note": r.bible_note, "bible": [_finding(f) for f in r.bible],
+            "writer": [_finding(f) for f in r.writer], "blocked": r.blocked,
+            "errors": r.errors, "warnings": r.warnings}
+
+
+def _audio_findings(cfg: dict, sections: dict[str, str]) -> list[dict]:
+    """The empty sections, and any setting `new --brief` would refuse, worded
+    as the flag's error is."""
+    out: list[dict] = []
+    flags = audio_brief.settings(sections)
+    given = dict(zip(flags[::2], flags[1::2]))
+    genre, sub, bible = given.get("--genre"), given.get("--subgenre"), given.get("--bible")
+    installed = genres.available()
+    if genre is not None and genre not in installed:
+        out.append({"error": True, "where": "Genre", "fix": "",
+                    "message": f"argument --genre: invalid choice: {genre!r} (choose from "
+                               + ", ".join(repr(g) for g in installed) + ")"})
+    elif genre and sub:
+        try:
+            genres.load(genre).validate_subgenre(sub)
+        except ValueError as e:
+            out.append({"error": True, "where": "Genre", "message": str(e), "fix": ""})
+    length = given.get("--length")
+    if length is not None:
+        if not re.fullmatch(r"\d+", length):
+            msg = f"argument --length: invalid int value: {length!r}"
+        elif int(length) not in AUDIO_LENGTHS:
+            msg = (f"argument --length: invalid choice: {int(length)} (choose from "
+                   + ", ".join(str(m) for m in sorted(AUDIO_LENGTHS)) + ")")
+        else:
+            msg = ""
+        if msg:
+            out.append({"error": True, "where": "Length", "message": msg, "fix": ""})
+    if bible and bible not in bibles.available(_bibles_dir(cfg)):
+        out.append({"error": True, "where": "Series Bible", "fix": "see: cli bibles",
+                    "message": f"no bible called {bible!r} in {_bibles_dir(cfg)}/"})
+    if not genre and not bible:
+        out.append({"error": True, "where": "Genre", "fix": "",
+                    "message": "need a --genre, or a --bible that declares one"})
+    for h, _ in audio_brief.BRIEF_SECTIONS:
+        if not sections.get(h):
+            optional = h in ("Length", "Series Bible") or (h == "Genre" and bible)
+            out.append({"error": False, "where": h, "fix": "",
+                        "message": "empty" + (" (optional)" if optional else "")})
+    return out
+
+
+def check(cfg: dict, body: dict) -> dict:
+    """Findings for the form as edited, and the brief it would save. Free."""
+    r = _parsed(body)
+    md = brief_parse.render(r)
+    if r.form == "novella":
+        length = body.get("length") or ""
+        if length and length not in nlengths.LENGTHS:
+            raise ValueError(f"no book length {length!r}; available: "
+                             + ", ".join(nlengths.LENGTHS))
+        return {"form": "novella", "markdown": md,
+                **_novella_check(cfg, md, (body.get("bible") or "").strip(), length)}
+    findings = _audio_findings(cfg, r.sections)
+    return {"form": "audio", "markdown": md, "findings": findings,
+            "errors": sum(f["error"] for f in findings),
+            "warnings": sum(not f["error"] for f in findings),
+            "blocked": any(f["error"] for f in findings)}
+
+
+# --------------------------------------------------------------------------- #
+# Writes
+# --------------------------------------------------------------------------- #
+
+
+def save(cfg: dict, body: dict) -> dict:
+    r = _parsed(body)
+    md = brief_parse.render(r)
+    if r.form == "novella":
+        name = (body.get("bible") or "").strip()
+        bible = bibles.load(name, _bibles_dir(cfg)) if name else None
+        series = (body.get("series") or "").strip() or (bible.series if bible else "")
+        genre = (genre_of(r.sections.get("Genre", ""))
+                 or (bible.meta.get("genre", "") if bible else ""))
+        b = NovellaBundle.create(cfg.get("novellas_dir") or "novellas", r.title, series,
+                                 genre=genre, bible=name, length=body.get("length") or None,
+                                 slug=(body.get("slug") or None))
+        b.brief_path.write_text(md)
+        return {"ok": True, "form": "novella", "slug": b.slug, "path": str(b.brief_path),
+                "url": f"/novellas#/n/{b.slug}"}
+    name = (body.get("name") or "").strip() or slugify(r.title or "brief")
+    path = _brief_path(cfg, name)
+    if path.exists() and not body.get("overwrite"):
+        raise ValueError(f"{path} already exists. Pick another name, or save over it.")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(md)
+    audio_brief.read(path)               # the file `new --brief` would read; refuse if not
+    return {"ok": True, "form": "audio", "name": name, "path": str(path),
+            "command": f"python3 -m story_pipeline.cli new --brief {path}"}
+
+
+# --------------------------------------------------------------------------- #
+# The paid ideator job (audio briefs)
+# --------------------------------------------------------------------------- #
+
+
+def _key(name: str) -> str:
+    return f"brief-{name}"
+
+
+def job(cfg: dict, name: str) -> dict:
+    _brief_path(cfg, name)
+    j = runner.status(_key(name))
+    j.pop("progress", None)
+    return j
+
+
+def log(cfg: dict, name: str, offset: int = 0) -> dict:
+    _brief_path(cfg, name)
+    return runner.log_chunk(_key(name), offset)
+
+
+def start_ideate(cfg: dict, name: str) -> dict:
+    """Run `story_pipeline new --brief` on a saved brief. Paid: one ideator
+    call. Refused, free, when the brief has a setting the flags would refuse."""
+    path = _brief_path(cfg, name)
+    if not path.is_file():
+        raise FileNotFoundError(f"no saved brief {name}")
+    found = _audio_findings(cfg, audio_brief.sections(path.read_text()))
+    bad = [f for f in found if f["error"]]
+    if bad:
+        raise ValueError("Fix the brief first: " + "; ".join(
+            f"{f['where']}: {f['message']}" for f in bad))
+    argv = [sys.executable, "-m", "story_pipeline.cli",
+            "--config", cfg.get("_config_path", "config.yaml"),
+            "new", "--brief", str(path)]
+    runner.start_command(_key(name), "ideate", argv, pipeline=PIPELINE,
+                         busy=f"{name} already has the ideator running.", brief=name)
+    return {"ok": True, "job": job(cfg, name)}
+
+
+def cancel(cfg: dict, name: str) -> dict:
+    _brief_path(cfg, name)
+    runner.cancel(_key(name))
+    return {"ok": True, "job": job(cfg, name)}
+
+
+# --------------------------------------------------------------------------- #
+# Routing
+# --------------------------------------------------------------------------- #
+
+_JOB = re.compile(r"^/api/brief/saved/(?P<name>[^/]+)/(?P<what>job|log|cancel|run)$")
+
+
+def _answer(handler, fn) -> bool:
+    """Run fn and send its result; map our errors to 400/404 instead of a 500."""
+    try:
+        handler._json(fn())
+    except FileNotFoundError as e:
+        handler._json({"error": str(e) or "not found"}, 404)
+    except (ValueError, KeyError) as e:
+        handler._json({"error": str(e)}, 400)
+    return True
+
+
+def handle_get(handler, cfg: dict, path: str) -> bool:
+    if path in ("/briefs", "/briefs.html"):
+        handler._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
+        return True
+    if path == "/api/brief":
+        return _answer(handler, lambda: options(cfg))
+    m = _JOB.match(path)
+    if not m or m["what"] not in ("job", "log"):
+        return False
+    name = unquote(m["name"])
+    if m["what"] == "job":
+        return _answer(handler, lambda: job(cfg, name))
+    q = parse_qs(urlparse(handler.path).query)
+    return _answer(handler, lambda: log(cfg, name, int((q.get("from") or ["0"])[0] or 0)))
+
+
+def handle_post(handler, cfg: dict, path: str, body: dict) -> bool:
+    routes = {"/api/brief/parse": parse, "/api/brief/check": check,
+              "/api/brief/save": save}
+    if path in routes:
+        return _answer(handler, lambda: routes[path](cfg, body))
+    m = _JOB.match(path)
+    if not m or m["what"] not in ("run", "cancel"):
+        return False
+    name = unquote(m["name"])
+    if m["what"] == "run":
+        return _answer(handler, lambda: start_ideate(cfg, name))
+    return _answer(handler, lambda: cancel(cfg, name))

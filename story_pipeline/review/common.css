@@ -26,7 +26,8 @@ header.top label { font-family:var(--mono); font-size:11px; color:var(--dim);
 .spacer { flex:1; }
 
 /* Page tabs, filled in by MW.nav(). */
-nav.pages { display:flex; gap:4px; }
+/* Wraps rather than widening the page: five tabs are wider than a phone. */
+nav.pages { display:flex; flex-wrap:wrap; gap:4px; min-width:0; max-width:100%; }
 nav.pages a { font-family:var(--mono); font-size:12px; text-decoration:none;
               color:var(--dim); border:1px solid var(--line); border-radius:5px;
               padding:3px 10px; }

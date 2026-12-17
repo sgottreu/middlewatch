@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Middle Watch — briefs</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#14140f">
+<link rel="stylesheet" href="/common.css">
+<style>
+  /* Page-specific only; palette, buttons, header, job panel and toast are common.css. */
+  h2 { font-size:17px; margin:0 0 10px; }
+  h3 { font-size:15px; margin:14px 0 6px; color:var(--accent); }
+  .muted { color:var(--dim); }
+  .small { font-size:13px; }
+  .mono { font-family:var(--mono); font-size:12px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; }
+  .grow { flex:1; min-width:0; }
+  textarea.paste { min-height:30vh; font-family:var(--mono); font-size:12.5px; }
+  textarea.field { min-height:5.5em; }
+  .form { display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:8px; }
+  .form input, .form select { width:100%; }
+  .two { display:grid; grid-template-columns:minmax(0, 3fr) minmax(0, 2fr); gap:16px; align-items:start; }
+  .note { border-left:3px solid var(--accent); padding:6px 10px; color:var(--dim); font-size:14px; margin:8px 0; }
+  .verdict { font-size:15px; margin:0 0 8px; flex:1 1 260px; }
+  .switch button.on { color:#14140f; background:var(--accent); border-color:var(--accent); }
+  .sec { border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin:0 0 10px; background:var(--panel); }
+  .sec.empty { border-color:#e0b25a; background:rgba(224,178,90,.07); }
+  .sec .head { display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; margin:0 0 4px; }
+  .sec .head b { font-size:14px; }
+  .sec .guide { font-size:12.5px; color:var(--dim); margin:0 0 6px; white-space:pre-wrap; }
+  .chip { display:inline-block; font-family:var(--mono); font-size:11px; padding:1px 8px;
+          border-radius:10px; border:1px solid var(--line); color:var(--dim); white-space:nowrap; }
+  .chip.empty { color:#e0b25a; border-color:#e0b25a; }
+  .chip[hidden] { display:none; }
+  .chip.from { color:var(--ok); border-color:rgba(126,160,90,.5); }
+  .finding { border-top:1px solid var(--line); padding:6px 0; font-size:13px; }
+  .finding .rule { font-family:var(--mono); font-size:11px; }
+  .finding.error .rule { color:var(--danger); }
+  .finding.warn .rule { color:var(--accent); }
+  .finding .fix { color:var(--dim); }
+  .side { position:sticky; top:8px; max-height:calc(100vh - 16px); overflow:auto; }
+  pre.block { font-family:var(--mono); font-size:11.5px; white-space:pre-wrap; word-break:break-word;
+              background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:8px 10px;
+              max-height:50vh; overflow:auto; color:var(--dim); margin:4px 0; }
+  details > summary { cursor:pointer; color:var(--dim); font-size:13px; margin:6px 0; }
+  .unplaced { border:1px dashed var(--line); border-radius:8px; padding:8px 10px; margin:0 0 10px; }
+  @media (max-width: 760px) {
+    .two { grid-template-columns:minmax(0, 1fr); }
+    .side { position:static; max-height:none; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Briefs</h1>
+  <nav id="pages"></nav>
+</header>
+<main>
+  <section class="panel">
+    <h2>Paste a brief</h2>
+    <p class="small muted">Any shape: a notes file, one book's section of one, or a brief written from a template. Free: parsing and checking call no model, and nothing is saved until you press Save.</p>
+    <textarea id="paste" class="paste" placeholder="Paste Markdown here"></textarea>
+    <div class="row" style="margin-top:8px">
+      <input type="text" id="section" class="grow" placeholder="Section (optional): one book's heading, e.g. Mirrorvale">
+      <button class="primary" id="parseGo">Sort into a template</button>
+    </div>
+  </section>
+  <div id="result"></div>
+  <div id="job"></div>
+</main>
+<script src="/common.js"></script>
+<script>
+"use strict";
+const { $, esc, api, toast, armed } = MW;
+MW.nav($("pages"), "Briefs");
+
+let OPT = { bibles: [], genres: [], novella_lengths: [], audio_lengths: [] };
+let P = null;            // the last parse: form, fields, unplaced, settings…
+let saved = null;        // the saved audio brief's name, for its ideator job
+let timer = null;
+
+const job = MW.jobPanel($("job"), {
+  urls: () => ({ job: `/api/brief/saved/${saved}/job`, log: `/api/brief/saved/${saved}/log`,
+                 cancel: `/api/brief/saved/${saved}/cancel` }),
+  describe: j => j.state === "running" ? "Ideator — writing the outline…" :
+                 j.state === "done" ? "Ideator — outline written. Review it on the Stories page." :
+                 `Ideator — ${j.state}`,
+  onDone: j => toast(j.state === "done" ? "Outline written." : "The ideator stopped.", j.state !== "done"),
+});
+
+const words = t => (String(t || "").match(/\S+/g) || []).length;
+const options = (list, pick, blank) => (blank ? `<option value="">${esc(blank)}</option>` : "") +
+  list.map(o => { const v = typeof o === "object" ? o.value : o, l = typeof o === "object" ? o.label : o;
+    return `<option value="${esc(v)}"${String(v) === String(pick) ? " selected" : ""}>${esc(l)}</option>`; }).join("");
+
+// --------------------------------------------------------------- parse
+
+async function parse(form) {
+  const text = $("paste").value;
+  try {
+    P = await api(`/api/brief/parse`, { text, section: $("section").value, form: form || null });
+    saved = null; job.show(null);
+    show();
+  } catch (e) { toast(e.message, true); }
+}
+
+function switcher() {
+  const b = f => `<button data-form="${f}" class="${P.form === f ? "on" : ""}">${f === "novella" ? "Novella" : "Audio story"}</button>`;
+  return `<span class="row switch">${b("novella")}${b("audio")}</span>`;
+}
+
+function show() {
+  const clues = Object.entries(P.clues || {}).filter(([f, c]) => c.length && f !== P.form)
+    .map(([f, c]) => `<p class="small muted">Also pointing to ${f === "audio" ? "an audio story" : "a novella"}: ${c.map(x => `‘${esc(x)}’`).join(", ")}</p>`).join("");
+  const head = `<section class="panel">
+      <div class="row"><p class="verdict">${esc(P.verdict)}</p>${switcher()}</div>${clues}
+      ${P.form ? "" : `<div class="note">Pick the form above to go on. The text is sorted into that template.</div>`}
+    </section>`;
+  if (!P.form) { $("result").innerHTML = head; wireSwitch(); return; }
+
+  const settings = P.form === "novella" ? `
+      <div class="form">
+        <label class="small">Title<input type="text" id="sTitle" value="${esc(P.title)}"></label>
+        <label class="small">Series<input type="text" id="sSeries" value="" placeholder="default: the bible's"></label>
+        <label class="small">Bible<select id="sBible">${options(OPT.bibles, P.settings.bible, "(none)")}</select></label>
+        <label class="small">Length<select id="sLength">${options(OPT.novella_lengths, P.settings.length)}</select></label>
+      </div>
+      <p class="small muted">Genre is read from the Genre section${P.settings.genre ? ` (now: ${esc(P.settings.genre)})` : ""}, or the bible's.</p>` : `
+      <div class="form">
+        <label class="small">Title<input type="text" id="sTitle" value="${esc(P.title)}"></label>
+        <label class="small">File name<input type="text" id="sName" value="" placeholder="default: from the title"></label>
+      </div>
+      <p class="small muted">Saved to ${esc(OPT.briefs_dir || "briefs")}/&lt;name&gt;.md. Genre, Length and Series Bible are the settings <span class="mono">new --brief</span> reads.</p>`;
+
+  const fields = P.fields.map((f, i) => {
+    const from = f.found_as && f.found_as !== f.heading ? `<span class="chip from">from ## ${esc(f.found_as)}</span>`
+               : f.derived ? `<span class="chip from">${esc(f.derived)}</span>` : "";
+    return `<div class="sec${f.text ? "" : " empty"}" data-i="${i}">
+        <div class="head"><b>${esc(f.heading)}</b>${from}<span class="chip empty"${f.text ? " hidden" : ""}>empty</span></div>
+        <div class="guide">${esc(f.guide)}</div>
+        <textarea class="field" data-field="${esc(f.heading)}" aria-label="${esc(f.heading)}">${esc(f.text)}</textarea>
+      </div>`;
+  }).join("");
+
+  $("result").innerHTML = `${head}
+    <div class="two">
+      <div>
+        <section class="panel"><h2>${P.form === "novella" ? "Novella" : "Audio story"}</h2>${settings}</section>
+        <section class="panel"><h3>Under the title</h3>
+          <textarea class="field" id="intro" aria-label="Under the title">${esc(P.intro)}</textarea></section>
+        <section class="panel"><h3>Sections</h3>${fields}</section>
+        <section class="panel"><h3>Unplaced text</h3><div id="unplacedBox"></div></section>
+        <section class="panel">
+          <p class="row"><button class="primary" id="saveGo">${P.form === "novella" ? "Create the novella" : "Save the brief"}</button>
+            <span class="small muted">Free. ${P.form === "novella" ? "Makes the book in novellas/ with this as its brief.md." : "Writes the file; running the ideator is a separate, paid step."}</span></p>
+          <div id="saved"></div>
+        </section>
+      </div>
+      <aside class="side">
+        <section class="panel"><div class="row"><h3 class="grow">Check</h3><button class="quiet" id="checkGo">Check again</button></div>
+          <div id="findings"></div>
+          <details><summary>The brief as it will be saved</summary><pre class="block" id="mdOut"></pre></details>
+        </section>
+      </aside>
+    </div>`;
+  wireSwitch();
+  showCheck(P.check);
+  document.querySelectorAll("textarea.field[data-field]").forEach(t => t.addEventListener("input", () => {
+    const sec = t.closest(".sec"), empty = !t.value.trim();
+    sec.classList.toggle("empty", empty); sec.querySelector(".chip.empty").hidden = !empty;
+    later();
+  }));
+  ["intro", "sTitle", "sSeries", "sName"].forEach(id => $(id) && $(id).addEventListener("input", later));
+  ["sBible", "sLength"].forEach(id => $(id) && $(id).addEventListener("change", recheck));
+  showUnplaced();
+  $("checkGo").onclick = recheck;
+  $("saveGo").onclick = save;
+}
+
+function wireSwitch() {
+  document.querySelectorAll("[data-form]").forEach(b => b.onclick = () => {
+    if (b.dataset.form !== P.form) parse(b.dataset.form);
+  });
+}
+
+function showUnplaced() {
+  $("unplacedBox").innerHTML = P.unplaced.length ? P.unplaced.map((u, i) => `<div class="unplaced">
+        <div class="row"><b class="grow">${u.heading ? "## " + esc(u.heading) : "(no heading)"}</b>
+          <span class="small muted">${words(u.text)} words</span></div>
+        <pre class="block">${esc(u.text) || "(empty)"}</pre>
+        <div class="row"><select data-to="${i}" aria-label="Add to section">${options(P.fields.map(f => f.heading), "", "Add to section…")}</select>
+          <button class="quiet" data-copy="${i}">Copy</button></div>
+      </div>`).join("") + '<p class="small muted">Left here, unplaced text is saved after the template\'s sections under its own heading.</p>'
+    : '<p class="small muted">Nothing: every heading matched a section.</p>';
+  document.querySelectorAll("[data-to]").forEach(s => s.onchange = () => moveTo(Number(s.dataset.to), s.value));
+  document.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
+    const u = P.unplaced[Number(b.dataset.copy)];
+    try { await navigator.clipboard.writeText(u.text); toast("Copied."); }
+    catch (e) { toast("Couldn't copy here; select the text instead.", true); }
+  });
+}
+
+// Unplaced text appended to a section, and taken off the unplaced list.
+function moveTo(i, heading) {
+  if (!heading) return;
+  const t = document.querySelector(`textarea[data-field="${CSS.escape(heading)}"]`);
+  const u = P.unplaced[i];
+  t.value = (t.value.trim() ? t.value.trim() + "\n\n" : "") + (u.heading ? `**${u.heading}**\n\n` : "") + u.text;
+  t.dispatchEvent(new Event("input"));
+  P.unplaced.splice(i, 1);
+  showUnplaced(); recheck();
+}
+
+// --------------------------------------------------------------- check and save
+
+function gather() {
+  const fields = {};
+  document.querySelectorAll("textarea.field[data-field]").forEach(t => { fields[t.dataset.field] = t.value; });
+  const body = { form: P.form, title: $("sTitle").value, intro: $("intro").value, fields, unplaced: P.unplaced };
+  if (P.form === "novella") Object.assign(body, { series: $("sSeries").value, bible: $("sBible").value, length: $("sLength").value });
+  else body.name = $("sName").value;
+  return body;
+}
+
+function later() { clearTimeout(timer); timer = setTimeout(recheck, 900); }
+
+async function recheck() {
+  clearTimeout(timer);
+  try { showCheck(await api(`/api/brief/check`, gather())); }
+  catch (e) { toast(e.message, true); }
+}
+
+function findingHtml(f) {
+  return `<div class="finding ${f.error ? "error" : "warn"}"><span class="rule">${f.error ? "error" : "warn"} · ${esc(f.where)}</span>
+    <div>${esc(f.message)}</div>${f.fix ? `<div class="fix small">→ ${esc(f.fix)}</div>` : ""}</div>`;
+}
+
+function showCheck(c) {
+  if (!c) return;
+  const head = `<p class="small ${c.blocked ? "" : "muted"}">${c.errors} error${c.errors === 1 ? "" : "s"} · ${c.warnings} warning${c.warnings === 1 ? "" : "s"}</p>`;
+  if (c.form === "novella") {
+    const group = (name, list, note) => `<h3>${name}</h3>${note ? `<p class="small muted">${esc(note)}</p>` : ""}` +
+      (list.length ? list.map(findingHtml).join("") : '<p class="small muted">Nothing missing.</p>');
+    $("findings").innerHTML = head + group("Before a bible can be created", c.bible, c.bible_note) +
+      group("Before the writer can start", c.writer);
+  } else {
+    $("findings").innerHTML = head + (c.findings.length ? c.findings.map(findingHtml).join("") : '<p class="small muted">Nothing missing.</p>');
+  }
+  $("mdOut").textContent = c.markdown;
+}
+
+async function save() {
+  const body = gather();
+  try {
+    let r;
+    try { r = await api(`/api/brief/save`, body); }
+    catch (e) {
+      if (P.form !== "audio" || !/already exists/.test(e.message) || !confirm(e.message + "\n\nSave over it?")) throw e;
+      r = await api(`/api/brief/save`, { ...body, overwrite: true });
+    }
+    if (r.form === "novella") {
+      $("saved").innerHTML = `<div class="note">Created. <a href="${esc(r.url)}">Open ${esc(body.title)} on the Novellas page</a>.</div>`;
+      toast("Novella created.");
+      return;
+    }
+    saved = r.name;
+    $("saved").innerHTML = `<div class="note">Saved to <span class="mono">${esc(r.path)}</span>. From the repo root:</div>
+      <pre class="block">${esc(r.command)}</pre>
+      <p class="row"><button id="ideateGo">Run the ideator</button>
+        <span class="small muted">Paid: one ideator call. Press twice. The outline then waits for review on the Stories page.</span></p>`;
+    $("ideateGo").onclick = ev => armed(ev.currentTarget, "Confirm — paid call", async () => {
+      try { const j = await api(`/api/brief/saved/${saved}/run`, {}); job.started(j.job); }
+      catch (e) { toast(e.message, true); }
+    });
+    toast("Brief saved.");
+  } catch (e) { toast(e.message, true); }
+}
+
+$("parseGo").onclick = () => parse(null);
+api(`/api/brief`).then(o => { OPT = o; }).catch(e => toast(e.message, true));
+</script>
+</body>
+</html>
