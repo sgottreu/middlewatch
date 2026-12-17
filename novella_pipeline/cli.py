@@ -11,6 +11,7 @@
     python3 -m novella_pipeline.cli status <bundle>
     python3 -m novella_pipeline.cli check <bundle>                            # free
     python3 -m novella_pipeline.cli check <brief.md> [--section S] [--bible NAME] [--length L]
+    python3 -m novella_pipeline.cli parse-brief <brief.md> [--section S] [--form novella|audio] [--render|--json]  # free
 
 <bundle> is a path (novellas/<series>/<slug>) or a bare slug. outline, draft and review
 stream the model's text to stdout as it arrives, which is what the review
@@ -28,6 +29,7 @@ from pathlib import Path
 from story_pipeline import bibles
 from story_pipeline import config as cfgmod
 
+from . import brief_parse
 from . import check as checkmod
 from . import expand as expandmod
 from . import outliner, stages
@@ -203,6 +205,18 @@ def cmd_check(args, cfg) -> None:
         raise SystemExit(1)
 
 
+def cmd_parse_brief(args, cfg) -> None:
+    r = brief_parse.parse_file(args.file, args.section, args.form)
+    if args.json:
+        print(json.dumps(r.to_dict(), indent=2))
+    elif args.render:
+        if not r.form:
+            raise ValueError(r.verdict + " Pass --form novella or --form audio.")
+        print(brief_parse.render(r), end="")
+    else:
+        print(brief_parse.format_report(r), end="")
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="novella_pipeline", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -283,6 +297,18 @@ def main(argv=None):
     s.add_argument("--length", choices=list(lengths.LENGTHS),
                    help="brief file only: the book length it would be (default novella)")
     s.set_defaults(fn=cmd_check)
+
+    s = sub.add_parser("parse-brief", help="guess novella or audio story and sort a brief "
+                                           "into its template; free")
+    s.add_argument("file", help="a Markdown brief, in any shape")
+    s.add_argument("--section", help="the heading of one book in the file")
+    s.add_argument("--form", choices=brief_parse.FORMS,
+                   help="use this template rather than guessing")
+    out = s.add_mutually_exclusive_group()
+    out.add_argument("--render", action="store_true",
+                     help="print the brief in the template's own shape")
+    out.add_argument("--json", action="store_true", help="print the whole result as JSON")
+    s.set_defaults(fn=cmd_parse_brief)
 
     args = p.parse_args(argv)
     cfgmod.load_env()

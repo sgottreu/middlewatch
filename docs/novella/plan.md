@@ -269,6 +269,40 @@ checked as a novella unless `--length` says otherwise. When a brief asks for
 more chapters or words than its length allows and the other length fits,
 the fix line names it.
 
+## Brief parser (issue #23, 2026-12-17)
+
+`python3 -m novella_pipeline.cli parse-brief FILE [--section NAME]
+[--form novella|audio] [--render | --json]` is free. It reads a brief in any
+shape, guesses whether it is a novella or an audio story, and sorts it into
+that template: novella `BRIEF_SECTIONS`, or the audio one in
+`story_pipeline/brief.py`. The code is `novella_pipeline/brief_parse.py`.
+
+- **The guess.**
+  - Novella clues: a word count of 10,000 or more, a number of chapters,
+    "novel", "novella", "Kindle".
+  - Audio clues: minutes, "narration" or "narrated", "episode", "audio", a
+    Length of 15 or 30.
+  - More distinct clues wins, and the result names them ("Guessed novella:
+    '50,000 to 60,000 words', '15 to 20 chapters', 'novel'").
+  - No clues, or a tie, gives "Couldn't tell novella from audio story", with
+    no form. `--form` skips the guess.
+  - "narrator" is not a clue ("an unreliable narrator"), and neither is a bare
+    "chapters" heading.
+- **The sort.**
+  - Headings match as `check` matches them.
+  - `brief_sections`, `section`, `find_section`, `SECTION_ALIASES` and the
+    genre and length rules now live in `novella_pipeline/brief_text.py`, which
+    `check` imports.
+  - Genre comes from the prose when there is no Genre section, by `check`'s
+    rule. An audio brief's Length comes from "a 30-minute story".
+  - Text under any other heading is returned as unplaced, with its heading,
+    and the text before the first heading as the intro.
+- **Output.**
+  - The default is a report: filled, empty and unplaced sections.
+  - `--render` prints the brief in its template's shape, intro under the
+    title and unplaced sections after the template's.
+  - `--json` prints the whole result for the review page (issue #24).
+
 ## Book length (issue #14, 2026-12-16)
 
 ```bash

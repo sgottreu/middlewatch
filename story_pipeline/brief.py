@@ -52,11 +52,21 @@ class BriefError(ValueError):
     pass
 
 
-def brief_md(title: str = "Story Brief") -> str:
-    """A blank audio brief: every section, each holding only its guidance note."""
+def brief_md(title: str = "Story Brief", fill: dict[str, str] | None = None,
+             intro: str = "", extra: list[str] | None = None) -> str:
+    """An audio brief with every section of BRIEF_SECTIONS. A section with text
+    in `fill` gets that text; any other gets its guidance note, so it reads as
+    empty. With no arguments past the title, the blank template. `intro` goes
+    under the title and `extra` lines after the sections, as in the novella
+    brief's `brief_md`."""
+    fill = fill or {}
     out = [f"# {title}", ""]
+    if intro.strip():
+        out += [intro.strip(), ""]
     for heading, guide in BRIEF_SECTIONS:
-        out += [f"## {heading}", "", f"<!-- {guide} -->", ""]
+        body = (fill.get(heading) or "").strip()
+        out += [f"## {heading}", "", body or f"<!-- {guide} -->", ""]
+    out += list(extra or [])
     return "\n".join(out).rstrip() + "\n"
 
 
