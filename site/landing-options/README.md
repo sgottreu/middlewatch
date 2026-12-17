@@ -53,3 +53,12 @@ A–D and G still have the earlier copy, including one-person-studio wording in 
 Both say only audio stories is out now. Next is listed as: a first Kindle novella,
 soundscapes, then small games. When the novella ships, move it up into its own
 section and take it off the next line.
+
+## Decision (2026-12-17): E′ · Studio Index
+
+Scott chose **E′** (`StudioV2.dc.html`). It is the reference for building the
+landing page into `site/index.html`: Swiss-style, vermilion accent, audio stories
+as the only full section, and one ruled "Next" strip (novella, soundscapes, games).
+F′ and the earlier rounds stay here for reference only.
+
+`site/index.html` hasn't been rebuilt from E′ yet; that is a separate change.
