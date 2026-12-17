@@ -88,6 +88,7 @@ edit to one file, not a code change.
 | Change what a genre sounds like — voice, diction, period | `story_pipeline/prompts/genres/<genre>.md`, prose section |
 | Add or reword a trope | `story_pipeline/prompts/genres/<genre>.md`, `tropes:` frontmatter |
 | Add a subgenre | Same file, `subgenres:` frontmatter |
+| Give a subgenre its own voice guide (e.g. cozy) | `story_pipeline/prompts/genres/subgenres/<name>.md`: same shape, plus `genres:` it joins and its one-line `note`. Added to a story or book that is that subgenre. |
 | Add a whole new genre | One new file in `story_pipeline/prompts/genres/`. Nothing else changes. |
 | Change trope rules, or anything about shape that isn't length | `story_pipeline/prompts/house.md` |
 | Change what's forbidden in any story | `story_pipeline/prompts/boundaries.md` |

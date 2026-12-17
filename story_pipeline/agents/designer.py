@@ -251,7 +251,7 @@ def plan_shots(cfg: dict, b: Bundle, n: int) -> dict:
     k = b.pinned("scenes_per_chapter") or textagent._scenes_per_chapter(cfg, lspec)
 
     outline = b.outline()
-    genre = genres.load(outline["genre"])
+    genre = genres.load(outline["genre"], outline.get("subgenre"))
     bible = bibles.load(outline["bible"], cfg["bibles_dir"]) if outline.get("bible") else None
     system = (
         prompt_text("designer")

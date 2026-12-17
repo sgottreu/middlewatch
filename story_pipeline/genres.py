@@ -7,11 +7,19 @@ and prose below it for the voice guide the agents actually read.
 One file per genre rather than a genre table plus separate prose, because the
 two drift the moment they live apart: someone adds a trope to the list and never
 touches the voice guide that explains how that genre handles one.
+
+A subgenre that needs more than its one-line note has its own file under
+prompts/genres/subgenres/, in the same shape: frontmatter (`label`, the
+`genres` it belongs to, its one-line `note`, optional `tropes`) and a voice
+guide. It is added to each listed genre's subgenres when that genre loads, and
+`with_subgenres` adds its guide and tropes for a story or book that is that
+subgenre. Cozy (fantasy and sci-fi) is the first.
 """
 
 from __future__ import annotations
 
 import random
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -19,6 +27,7 @@ from typing import Any
 import yaml
 
 GENRES_DIR = Path(__file__).parent / "prompts" / "genres"
+SUBGENRES_DIR = GENRES_DIR / "subgenres"
 
 
 @dataclass
@@ -107,6 +116,35 @@ class Genre:
                         if t["name"].lower() not in drop | taken] + extra)
         return Genre(name=self.name, meta=m, guide=self.guide)
 
+    def with_subgenres(self, names) -> "Genre":
+        """This genre with the guide and tropes of each named subgenre that has
+        its own file (subgenres/<name>.md) added. Other names, and None, change
+        nothing: their one-line note is all there is."""
+        extra = [g for g in (_subgenre_file(n) for n in names or [] if n) if g
+                 and self.name in (g.meta.get("genres") or [])]
+        if not extra:
+            return self
+        guide = "\n\n".join([self.guide] + [g.guide for g in extra])
+        m = dict(self.meta)
+        base = str(m.get("label") or self.name)
+        m["label"] = " ".join(str(g.meta.get("label") or g.name) for g in extra) \
+            + " " + base[:1].lower() + base[1:]
+        have = {t["name"].lower() for t in self.tropes}
+        m["tropes"] = list(self.tropes) + [t for g in extra for t in g.tropes
+                                           if t["name"].lower() not in have]
+        return Genre(name=self.name, meta=m, guide=guide)
+
+    def subgenres_named(self, text: str) -> list[str]:
+        """The subgenres of this genre a line of prose names, in the order
+        named: "fantasy / cozy mystery" gives ["cozy", "mystery"]."""
+        found = []
+        for key in self.subgenres:
+            m = re.search(rf"\b{re.escape(key.replace('_', ' '))}\b|\b{re.escape(key)}\b",
+                          text or "", re.I)
+            if m:
+                found.append((m.start(), key))
+        return [k for _, k in sorted(found)]
+
     def validate_subgenre(self, subgenre: str | None) -> str | None:
         if subgenre and subgenre not in self.subgenres:
             raise ValueError(
@@ -141,11 +179,31 @@ def _parse(path: Path) -> Genre:
     return Genre(name=path.stem, meta=yaml.safe_load(front) or {}, guide=body.strip())
 
 
-def load(name: str) -> Genre:
+def _subgenre_file(name: str) -> Genre | None:
+    path = SUBGENRES_DIR / f"{name}.md"
+    return _parse(path) if path.is_file() else None
+
+
+def subgenre_files() -> list[Genre]:
+    return [_parse(p) for p in sorted(SUBGENRES_DIR.glob("*.md"))]
+
+
+def load(name: str, subgenres=None) -> Genre:
+    """A genre. Subgenres with their own file that list this genre join its
+    subgenres, after the genre's own (so a default of "the first" is
+    unchanged). `subgenres` adds those subgenres' guides; see with_subgenres."""
     path = GENRES_DIR / f"{name}.md"
     if not path.exists():
         raise ValueError(f"unknown genre {name!r}; available: {', '.join(available())}")
-    return _parse(path)
+    g = _parse(path)
+    joined = {s.name: str(s.meta.get("note") or "").strip() for s in subgenre_files()
+              if name in (s.meta.get("genres") or [])}
+    if joined:
+        own = dict(g.meta.get("subgenres") or {})
+        g.meta["subgenres"] = {**own, **{k: v for k, v in joined.items() if k not in own}}
+    if isinstance(subgenres, str):
+        subgenres = [subgenres]
+    return g.with_subgenres(subgenres)
 
 
 def available() -> list[str]:

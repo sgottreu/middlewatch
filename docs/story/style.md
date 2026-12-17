@@ -11,6 +11,7 @@ Four files feed every text agent, and they're split by how far each one travels.
 | `prompts/boundaries.md` | Content lines. All genres, absolute. |
 | `prompts/ai-tells.md` | Machine register. All genres, linter-enforced. |
 | `prompts/genres/<name>.md` | Voice, diction, subgenres, tropes, art direction, casting. |
+| `prompts/genres/subgenres/<name>.md` | A subgenre's own voice guide and tropes (cozy), added after the genre's for a story whose outline names that subgenre, or a novella whose brief's Genre line does. |
 
 `text.py:_render()` assembles them in one place so the writer and editor always
 judge against identical text. The moment those diverge, the editor starts failing

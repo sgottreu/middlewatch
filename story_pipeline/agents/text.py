@@ -287,7 +287,8 @@ def _default_subgenre(genre: genres.Genre, bible, past) -> str:
 
 
 def _genre_of(b: Bundle) -> genres.Genre:
-    return genres.load(b.outline()["genre"])
+    o = b.outline()
+    return genres.load(o["genre"], o.get("subgenre"))
 
 
 def _check_bible(bible: bibles.Bible, cfg: dict) -> None:
@@ -379,6 +380,8 @@ def build_outline(
     if previous is not None and subgenre and subgenre not in genre.subgenres:
         subgenre = None
     subgenre = genre.validate_subgenre(subgenre) or _default_subgenre(genre, bible, past)
+    # A subgenre with its own guide (cozy) adds it, and its tropes, from here on.
+    genre = genre.with_subgenres([subgenre])
     trope_weights = {t["name"].lower(): past.weight(t["name"]) for t in genre.tropes}
 
     system = _render(
@@ -668,7 +671,7 @@ def ask_ideator(cfg: dict, b: Bundle, question: str,
     outline = b.outline()
     bible = (bibles.load(outline["bible"], cfg["bibles_dir"])
              if outline.get("bible") else None)
-    genre = genres.load(outline["genre"])
+    genre = genres.load(outline["genre"], outline.get("subgenre"))
     system = (ASK_SYSTEM
               .replace("{genre_guide}", genre.guide)
               .replace("{bible_block}",
