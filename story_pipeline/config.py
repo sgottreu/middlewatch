@@ -20,8 +20,12 @@ DEFAULTS: dict[str, Any] = {
     # glob would pick them up as story bundles.
     "novellas_dir": "novellas",
     # Audio-story briefs saved from the Briefs page: briefs_dir/<name>.md, read
-    # by `new --brief`. Kept out of stories_dir for the same reason.
-    "briefs_dir": "briefs",
+    # by `new --brief`. Kept out of stories_dir for the same reason, and apart
+    # from committed_briefs_dir, which the server never writes to.
+    "briefs_dir": "audio-briefs",
+    # Committed briefs (one file each, with a form header; see briefs/README.md),
+    # arriving through PRs. The Briefs page lists and imports them, read-only.
+    "committed_briefs_dir": "briefs",
     "bibles_dir": "bibles",
     # Target runtime in minutes. See LENGTHS in agents/text.py for what each
     # setting implies; --length on `new` overrides it per story, and whichever
