@@ -66,11 +66,24 @@ def structure_block(target_words: int | None, spec: dict | None = None) -> str:
     )
 
 
+def subgenres_of(b: Bundle, g: genres.Genre) -> list[str]:
+    """The subgenres a book is: those its brief's Genre line names ("fantasy /
+    cozy mystery"), read live so an edit to the brief reaches the next call."""
+    from .brief_text import brief_sections, section
+    text = _read(b.brief_path) if b.brief_path.exists() else ""
+    line = next((l for l in (section(brief_sections(strip_comments(text)), "Genre") or "").splitlines()
+                 if l.strip()), "")
+    return g.subgenres_named(line.split("/", 1)[1] if "/" in line else line)
+
+
 def _genre(b: Bundle) -> tuple[str, str]:
+    """The genre's label and voice guide, with the guide of any subgenre the
+    brief names that has one of its own (genres/subgenres/, e.g. cozy)."""
     name = b.pinned("genre") or ""
     if not name:
         return "none declared", "(No genre guide: follow the brief and the bible.)"
     g = genres.load(name)
+    g = g.with_subgenres(subgenres_of(b, g))
     return g.meta.get("label", g.name), g.guide
 
 
