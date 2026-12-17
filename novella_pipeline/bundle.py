@@ -30,12 +30,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from . import lengths
 from .workflow import (Stage, TransitionError, can_approve, can_draft, can_edit,
                        can_review, send_back, stage_after_edit)
 
 PIPELINE = "novella"
 DEFAULT_CHAPTER_WORDS = 3000
-DEFAULT_BOOK_WORDS = 30000
 _SLUG = re.compile(r"[a-z0-9][a-z0-9-]*")
 
 
@@ -52,6 +52,73 @@ def slugify(text: str) -> str:
 
 def words(text: str) -> int:
     return len((text or "").split())
+
+
+# --------------------------------------------------------------------------- #
+# The story brief
+# --------------------------------------------------------------------------- #
+
+# Every brief has these sections, in this order: the blank one `create` writes
+# and the one `expand` seeds from a story. Each guidance note sits in an HTML
+# comment, which counts as empty (`brief_body`) and never reaches an agent.
+BRIEF_SECTIONS: list[tuple[str, str]] = [
+    ("Premise", "The book in a few sentences: who, where, and what happens."),
+    ("Genre", "Genre and subgenre on one line (e.g. fantasy / cozy mystery), then "
+              "the tropes it plays, one per line:\n- trope"),
+    ("Promise to the Reader", "The experience the book promises: the feeling, "
+                              "pleasure or question a reader picks it up for."),
+    ("Central Conflict and Stakes",
+     "Who wants what, what stands in the way, and what is lost if they fail. "
+     "The outliner's logline is built on this, with a turn past the middle."),
+    ("Main Characters",
+     "One entry per main character, below this note, in this shape "
+     "(every one needs a role):\n"
+     "- **Name** (role, age N, station) — recurring (series bible)\n"
+     "  - Wants:\n"
+     "  - Hiding:\n"
+     "  - Voice: how they sound, distinct from everyone else\n"
+     "Drop \"recurring (series bible)\" for characters new to this book."),
+    ("Setting", "Where and when: the places the book happens in."),
+    ("World Rules", "The limits on technology, magic and period that the book "
+                    "must respect. A standalone book with no bible states them "
+                    "here; with a bible, add only what this book needs beyond it."),
+    ("Tone", "The mood and register: e.g. warm and wry, tense, melancholy."),
+    ("Point of View and Tense", "e.g. close third on one character, past tense."),
+    ("Intended Ending", "How the book ends."),
+    ("Open Questions This Book May Settle",
+     "Questions the series bible keeps open that this book is allowed to answer, "
+     "one per line, and how. The agents leave every other open question alone."),
+]
+
+_COMMENT = re.compile(r"<!--.*?-->", re.S)
+
+
+def strip_comments(text: str) -> str:
+    """Markdown without its HTML comments (the brief's guidance notes)."""
+    out = _COMMENT.sub("", text or "")
+    return re.sub(r"\n{3,}", "\n\n", out)
+
+
+def brief_body(text: str) -> bool:
+    """True when a Markdown file holds more than its headings and comments."""
+    return any(l.strip() and not l.lstrip().startswith("#")
+               for l in strip_comments(text).splitlines())
+
+
+def brief_md(title: str, fill: dict[str, str] | None = None, intro: str = "",
+             extra: list[str] | None = None) -> str:
+    """A brief with every section of BRIEF_SECTIONS. A section with text in
+    `fill` gets that text; any other gets its guidance note, so it reads as
+    empty. `intro` goes under the title, `extra` lines after the sections."""
+    fill = fill or {}
+    out = [f"# {title}: Story Brief", ""]
+    if intro.strip():
+        out += [intro.strip(), ""]
+    for heading, guide in BRIEF_SECTIONS:
+        body = (fill.get(heading) or "").strip()
+        out += [f"## {heading}", "", body or f"<!-- {guide} -->", ""]
+    out += list(extra or [])
+    return "\n".join(out).rstrip() + "\n"
 
 
 def bundle_roots(novellas_dir: str | Path) -> list[Path]:
@@ -132,7 +199,11 @@ class Bundle:
     @classmethod
     def create(cls, novellas_dir: str | Path, title: str, series: str,
                genre: str = "", bible: str = "", slug: str | None = None,
-               target_words: int = DEFAULT_BOOK_WORDS) -> "Bundle":
+               target_words: int | None = None,
+               length: str | None = None) -> "Bundle":
+        """A new book. `length` (lengths.LENGTHS, default novella) is pinned with
+        the target, which defaults to that length's default_words."""
+        spec = lengths.spec(length)
         if not (title or "").strip():
             raise NovellaError("A novella needs a title.")
         if not (series or "").strip():
@@ -156,13 +227,14 @@ class Bundle:
             # Pinned at creation so a ledger row says what the book was then.
             "pinned": {"title": title.strip(), "series": series.strip(),
                        "series_dir": series_dir, "genre": genre or "",
-                       "bible": bible or "", "target_words": int(target_words)},
+                       "bible": bible or "", "length": spec["name"],
+                       "target_words": int(target_words or spec["default_words"])},
             "chapters": [],
             "spend": {},
         })
-        b.brief_path.write_text(
-            f"# {title}: Story Brief\n\n## Premise\n\n## Main Characters\n\n## Setting\n\n"
-            "## Tone\n\n## Point of View and Tense\n\n## Intended Ending\n")
+        intro = (f"<!-- Pinned genre: {genre}. It picks the genre guide; "
+                 "say more in Genre below. -->" if genre else "")
+        b.brief_path.write_text(brief_md(title.strip(), intro=intro))
         b.outline_path.write_text(f"# {title}: Outline\n")
         return b
 

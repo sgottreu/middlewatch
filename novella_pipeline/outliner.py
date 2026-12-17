@@ -13,7 +13,9 @@ beats. A chapter past Outlined is never touched: its beats are what its draft
 was written to, so it is reported as skipped instead.
 
 The story ideator's `_validate_outline` does not apply here (4-9 chapters of
-~500 words, ear-checked names): a novella is 10-16 chapters of 2.5-4k words.
+~500 words, ear-checked names). A book's chapter count, chapter sizes and
+default target come from its pinned length (`lengths.py`): a novella is 10-16
+chapters of 2.5-4k words, a short novel 15-20.
 """
 
 from __future__ import annotations
@@ -25,9 +27,9 @@ from typing import Any, Callable
 
 from story_pipeline import llm, spend
 
-from . import prompts
-from .bundle import DEFAULT_BOOK_WORDS, Bundle, NovellaError
-from .prompts import CHAPTERS_MAX, CHAPTERS_MIN, _read, _tag
+from . import lengths, prompts
+from .bundle import Bundle, NovellaError, brief_body, strip_comments
+from .prompts import _read, _tag
 from .workflow import Stage
 
 OnText = Callable[[str], None]
@@ -35,8 +37,6 @@ OnText = Callable[[str], None]
 BEATS_MIN = 3
 # Chapter targets may sum to within this fraction of the book's pinned target.
 WORDS_TOLERANCE = 0.10
-# Any one chapter, loosely around the 2.5-4k the writer is told.
-CHAPTER_FLOOR, CHAPTER_CEILING = 1500, 6000
 
 
 class OutlineError(NovellaError):
@@ -61,13 +61,13 @@ class Result:
 
 
 def _has_body(text: str) -> bool:
-    """True when a Markdown file holds more than its headings (the templates
-    Bundle.create writes are headings only)."""
-    return any(l.strip() and not l.lstrip().startswith("#") for l in (text or "").splitlines())
+    """True when a Markdown file holds more than its headings and HTML comments
+    (the templates Bundle.create writes are headings and guidance comments)."""
+    return brief_body(text)
 
 
 def target_words(b: Bundle) -> int:
-    return int(b.pinned("target_words") or DEFAULT_BOOK_WORDS)
+    return int(b.pinned("target_words") or lengths.of(b)["default_words"])
 
 
 def user_prompt(b: Bundle, cfg: dict, note: str = "") -> str:
@@ -76,15 +76,16 @@ def user_prompt(b: Bundle, cfg: dict, note: str = "") -> str:
     if bible:
         # ideator=True: Story Ideas reach the outliner, as they reach the story ideator.
         parts.append(_tag("series_bible", bible.prompt_block(ideator=True)))
-    parts.append(_tag("story_brief", _read(b.brief_path)))
+    parts.append(_tag("story_brief", strip_comments(_read(b.brief_path))))
     outline = _read(b.outline_path)
     if _has_body(outline):
         parts.append(_tag("outline_notes", outline))
     if (note or "").strip():
         parts.append(_tag("author_note", note))
     total = target_words(b)
+    s = lengths.of(b)
     parts.append(
-        f"Outline this novella: {CHAPTERS_MIN} to {CHAPTERS_MAX} chapters whose "
+        f"Outline this {s['label']}: {s['chapters_min']} to {s['chapters_max']} chapters whose "
         f"target_words add up to about {total:,} words (within "
         f"{int(WORDS_TOLERANCE * 100)}%), at least {BEATS_MIN} beats per chapter. "
         "Recurring characters keep their names exactly as the bible writes them. "
@@ -108,10 +109,14 @@ def _blank(v: Any) -> bool:
     return not isinstance(v, str) or not v.strip()
 
 
-def validate(o: Any, total: int, bible=None) -> list[str]:
+def validate(o: Any, total: int, bible=None, spec: dict | None = None) -> list[str]:
     """Every problem with an outline reply; empty when it is usable. Normalises
     in place: chapters numbered, empty optional `pov` dropped, recurring flags
-    set for bible names."""
+    set for bible names. `spec` is the book's length (lengths.spec); none
+    means a novella."""
+    s = spec or lengths.spec()
+    lo, hi = s["chapters_min"], s["chapters_max"]
+    floor, ceiling = s["chapter_floor"], s["chapter_ceiling"]
     if not isinstance(o, dict):
         return ["the reply is not a JSON object"]
     problems: list[str] = []
@@ -125,9 +130,8 @@ def validate(o: Any, total: int, bible=None) -> list[str]:
     if not isinstance(chapters, list):
         problems.append("'chapters' is missing")
         chapters = []
-    elif not CHAPTERS_MIN <= len(chapters) <= CHAPTERS_MAX:
-        problems.append(f"{len(chapters)} chapters; a novella wants "
-                        f"{CHAPTERS_MIN}-{CHAPTERS_MAX}")
+    elif not lo <= len(chapters) <= hi:
+        problems.append(f"{len(chapters)} chapters; a {s['label']} wants {lo}-{hi}")
     planned = 0
     for i, ch in enumerate(chapters, 1):
         if not isinstance(ch, dict):
@@ -143,9 +147,9 @@ def validate(o: Any, total: int, bible=None) -> list[str]:
             problems.append(f"chapter {i} has no whole-number target_words")
         else:
             planned += tw
-            if not CHAPTER_FLOOR <= tw <= CHAPTER_CEILING:
+            if not floor <= tw <= ceiling:
                 problems.append(f"chapter {i} targets {tw:,} words; a chapter runs "
-                                f"{CHAPTER_FLOOR:,}-{CHAPTER_CEILING:,}")
+                                f"{floor:,}-{ceiling:,}")
         beats = ch.get("beats")
         if not isinstance(beats, list):
             problems.append(f"chapter {i} has no beats list")
@@ -280,7 +284,7 @@ def outline(cfg: dict, b: Bundle, note: str = "", on_text: OnText | None = None,
             reply, usage, problems = None, None, [f"the reply was not valid JSON: {e}"]
         else:
             spend.record_llm(b, "outline", model, usage, notes=f"attempt {attempt}")
-            problems = validate(reply, total, bible)
+            problems = validate(reply, total, bible, lengths.of(b))
         if not problems:
             return apply(b, reply, model=model, note=note, attempts=attempt)
         if attempt == 1:

@@ -6,8 +6,14 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import anthropic
-import httpx
 import pytest
+
+# anthropic 2.x is built on `httpx2`, 1.x and earlier on `httpx`; the SDK installs
+# whichever it needs. Use that one, so the tests need no HTTP library of their own.
+try:
+    import httpx2 as httpx
+except ImportError:
+    import httpx
 
 from story_pipeline import llm
 

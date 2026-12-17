@@ -22,14 +22,12 @@ from pathlib import Path
 from story_pipeline import bibles, genres
 from story_pipeline.config import prompt_text
 
-from .bundle import Bundle
+from . import lengths
+from .bundle import Bundle, strip_comments
 from .parsing import EDITOR_SECTIONS, WRITER_SECTIONS
 
 PROMPTS_DIR = Path(__file__).parent / "prompts"
 
-# What a novella is, in the words the writer and editor both get.
-CHAPTERS_MIN, CHAPTERS_MAX = 10, 16
-CHAPTER_WORDS_MIN, CHAPTER_WORDS_MAX = 2500, 4000
 
 
 @dataclass
@@ -51,11 +49,16 @@ def _tag(name: str, body: str, **attrs) -> str:
     return f"<{name}{attr}>\n{(body or '').strip() or '(none)'}\n</{name}>"
 
 
-def structure_block(target_words: int | None) -> str:
-    total = f"{int(target_words):,} words" if target_words else "25,000 to 40,000 words"
+def structure_block(target_words: int | None, spec: dict | None = None) -> str:
+    """The book's size, in the words the outliner, writer and editor all get.
+    `spec` is the book's length (lengths.spec); none means a novella."""
+    s = spec or lengths.spec()
+    total = (f"{int(target_words):,} words" if target_words
+             else f"{s['words_min']:,} to {s['words_max']:,} words")
     return (
-        f"The book is {CHAPTERS_MIN} to {CHAPTERS_MAX} chapters and about {total}. "
-        f"A chapter runs {CHAPTER_WORDS_MIN:,} to {CHAPTER_WORDS_MAX:,} words; this "
+        f"The book is a {s['label']} of {s['chapters_min']} to {s['chapters_max']} "
+        f"chapters and about {total}. "
+        f"A chapter runs {s['chapter_words_min']:,} to {s['chapter_words_max']:,} words; this "
         "chapter's own target is in its tag and wins over the range. There is no "
         "runtime and no words-per-minute: this is read, not narrated.\n\n"
         "Each chapter ends on a turn: information, a reversal, a decision, or a "
@@ -79,7 +82,8 @@ def bible_of(b: Bundle, cfg: dict) -> bibles.Bible | None:
 def agent_system(name: str, b: Bundle) -> str:
     label, guide = _genre(b)
     fields = {
-        "structure": structure_block(b.pinned("target_words")),
+        "structure": structure_block(b.pinned("target_words"), lengths.of(b)),
+        "book": lengths.of(b)["label"],
         # house.md carries its own {structure} placeholder (the story length
         # block); filled below with the novella one so it never reaches a model.
         "house": prompt_text("house"),
@@ -101,7 +105,7 @@ def canon_block(b: Bundle, cfg: dict) -> str:
     bible = bible_of(b, cfg)
     if bible:
         parts.append(_tag("series_bible", bible.prompt_block()))
-    parts.append(_tag("story_brief", _read(b.brief_path)))
+    parts.append(_tag("story_brief", strip_comments(_read(b.brief_path))))
     parts.append(_tag("outline", _read(b.outline_path)))
     return "\n\n".join(parts)
 

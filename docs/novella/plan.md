@@ -127,7 +127,7 @@ records spend with `spend.record_llm` (ledger `pipeline="novella"`, stages
 with the review.
 
 **CLI.** `python3 -m novella_pipeline.cli new | beats | draft | review | approve |
-send-back | status`. `<bundle>` is a path or a slug. `draft`/`review` stream the
+send-back | status | check` (`check`: see *Brief checker* below). `<bundle>` is a path or a slug. `draft`/`review` stream the
 reply to stdout and emit `::progress` start/done markers under `MW_PROGRESS`.
 
 **Page.** `/novellas` (`review/novellas.html`, common.css/js) with the plugin
@@ -191,10 +191,15 @@ current one.
 **Expand to novella** (`novella_pipeline/expand.py`). Free. Reads a story
 bundle's `manifest.json` + `outline.json` directly (not `Bundle.open`, which
 creates folders), creates `novellas/<series>/<story-slug>/` with the story's
-bible and genre pinned, series defaulting to the bible's, and writes `brief.md`:
-premise (logline + promise), genre/subgenre and tropes, cast with role, age,
-station, want and voice, setting, empty Tone and POV for Scott, and every
-chapter's beats under *Source Story Beats*. `manifest.source_story` records
+bible and genre pinned, series defaulting to the bible's, and writes `brief.md`
+with the same sections as the blank brief `new` writes (`BRIEF_SECTIONS` in
+`bundle.py`): premise (logline), genre/subgenre and tropes, promise to the
+reader, cast with role, age, station, want and voice, setting and intended
+ending, then every chapter's beats under *Source Story Beats*. Central conflict
+and stakes, world rules, tone, point of view and open questions are left for
+Scott, holding only their guidance note. Guidance notes are HTML comments: they
+don't count as body for the outliner's "Write the brief first" check, and
+they are stripped before the brief reaches any agent. `manifest.source_story` records
 path, arc, slug, title and length. The story is never written.
 
 **CLI.** `expand stories/<arc>/<slug> [--series --title --slug --target-words]`
@@ -211,6 +216,93 @@ only a listed story), `POST /api/novella/<slug>/run-outline`,
 
 **Still not done:** the `novella:` frontmatter block (waits for a promoted
 bible); `mw-commit-stories` covering `novellas/`; step 7.
+
+## Brief checker (issue #13, 2026-12-16)
+
+```bash
+python3 -m novella_pipeline.cli check <bundle>     # free; exits 1 when anything blocks
+python3 -m novella_pipeline.cli check docs/novella/kindle-story-ideas-2026-12-09.md --section Mirrorvale
+python3 -m novella_pipeline.cli check idea.md --bible glass
+```
+
+`novella_pipeline/check.py` reads the bundle and reports what is still missing,
+in two groups, errors before warnings, each with a `→` fix line, as
+`bible check` prints. It calls no model and writes nothing.
+
+- **Before a bible can be created.** If the pinned bible exists, there is
+  nothing to do. If it is only a draft, it shows what `bible missing` says
+  the draft lacks: blocking items as errors, recommended ones as warnings.
+  With no bible, it builds a draft from the brief in a temporary folder (series,
+  genre, Premise, the main characters marked recurring, or all of them if none
+  is, Setting, World Rules) and runs the same report, so `bibles.validate`
+  decides what is fatal. Then it lists each part `bible new --example`
+  scaffolds that the brief has nothing for.
+- **Before the writer can start.**
+  - The pinned bible must exist and pass `bible check`. An unpromoted draft
+    counts as missing, and the checker never promotes it.
+  - brief.md must have Premise, Genre, Main Characters, Setting, Tone, Point of
+    View and Tense, and Intended Ending filled in (errors). The other sections
+    give warnings when empty, except Open Questions.
+  - The chapters (manifest plus each `beats.md`) must pass
+    `outliner.validate`: 10–16 chapters of 1,500–6,000 words, at least 3
+    beats each, summing to within 10% of the pinned target, numbered 1 to N.
+  - Chapter 1 must have beats.
+  - Any "N to M chapters" or "N words" in the brief must fit the outliner's
+    limits (errors). A word range that disagrees with the pinned target is a
+    warning.
+
+**A plain Markdown brief** (an idea before `cli new`) gets the same two
+groups. `--section NAME` takes one book's heading out of a larger file, up to
+the next heading at its level. `--bible NAME` names the bible it would use, as
+`--bible` does for `cli new`. Sections may be at any heading level below the
+title. Cast, Ending, Point of View, Conflict and Promise are accepted for the
+template's own headings, and so are "The world's magic", Magic, Magic System and
+"How magic works" for World Rules (`SECTION_ALIASES` has the full list; the
+template's own heading wins when both are there). The cast may be a
+`| Name | Role |` table. If the
+brief has no Genre section, the genre comes from an installed genre named in
+its opening lines ("a cozy fantasy novel"). With no bundle, the outline,
+chapter 1 and pinned-target checks become one error saying how to create it.
+
+The limits are the book's own (*Book length* below). A plain brief is
+checked as a novella unless `--length` says otherwise. When a brief asks for
+more chapters or words than its length allows and the other length fits,
+the fix line names it.
+
+## Book length (issue #14, 2026-12-16)
+
+```bash
+python3 -m novella_pipeline.cli new --title "Mirrorvale" --series "Mirrorvale" --length short-novel
+python3 -m novella_pipeline.cli expand stories/<arc>/<slug> --length short-novel
+```
+
+Each book has a length, chosen with `--length` on `new` and `expand` and
+pinned in manifest.json as `pinned.length`, as a story pins its `--length` as
+`length_min`. `status` shows it.
+
+| `--length` | Chapters | Book | Default target | Chapter size the writer is told |
+|---|---|---|---|---|
+| `novella` (default) | 10–16 | 25,000–40,000 words | 30,000 | 2,500–4,000 |
+| `short-novel` | 15–20 | 50,000–60,000 words | 55,000 | 2,500–4,000 |
+
+`novella_pipeline/lengths.py` holds these numbers in one place, as `LENGTHS`
+in `story_pipeline/agents/text.py` does for stories. They are read by:
+- the outliner's validator (chapter count; each chapter 1,500–6,000 words;
+  the sum within 10% of the pinned target);
+- its prompt ("Outline this short novel: 15 to 20 chapters…");
+- `prompts.structure_block`, which goes into the outliner, writer and editor
+  system prompts. Those prompts also name the book ("a short novel for
+  Kindle");
+- `check`.
+
+`--target-words` defaults to the length's default target. A target outside
+the length's range is allowed: `new` and `expand` print a note, and `check`
+gives a warning.
+
+A bundle made before this has no `pinned.length` and is a novella: same
+limits, same prompts, and its manifest is not rewritten. The `/novellas` page
+still creates novellas. Its board rows now include `length`, but its forms
+don't offer the choice yet.
 
 ## Known bugs
 

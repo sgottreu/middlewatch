@@ -64,3 +64,6 @@ voice-samples/
 # env-to-1password scan output (lists secret file paths)
 env-manifest.txt
 env-review.txt
+
+# Node packages, at any depth (installed by ~/src/ops/scripts/install-deps.sh)
+node_modules/

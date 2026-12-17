@@ -1,6 +1,6 @@
 """Novella command line. Run from the repo root:
 
-    python3 -m novella_pipeline.cli new --series "Broken Edges" --title "Glasswood" --bible NAME
+    python3 -m novella_pipeline.cli new --series "Broken Edges" --title "Glasswood" --bible NAME [--length short-novel]
     python3 -m novella_pipeline.cli expand stories/<arc>/<slug> [--series S]      # free
     python3 -m novella_pipeline.cli outline <bundle> [--note "..."]               # paid
     python3 -m novella_pipeline.cli beats <bundle> --chapter 1 --title T --beats-file F
@@ -9,6 +9,8 @@
     python3 -m novella_pipeline.cli approve <bundle> --chapter 1 --summary-file F [--details-file F]
     python3 -m novella_pipeline.cli send-back <bundle> --chapter 1 --to outlined
     python3 -m novella_pipeline.cli status <bundle>
+    python3 -m novella_pipeline.cli check <bundle>                            # free
+    python3 -m novella_pipeline.cli check <brief.md> [--section S] [--bible NAME] [--length L]
 
 <bundle> is a path (novellas/<series>/<slug>) or a bare slug. outline, draft and review
 stream the model's text to stdout as it arrives, which is what the review
@@ -26,9 +28,11 @@ from pathlib import Path
 from story_pipeline import bibles
 from story_pipeline import config as cfgmod
 
+from . import check as checkmod
 from . import expand as expandmod
 from . import outliner, stages
-from .bundle import DEFAULT_BOOK_WORDS, Bundle, resolve
+from . import lengths
+from .bundle import Bundle, resolve
 from .parsing import bullets
 from .workflow import NEXT_ACTION, Stage
 
@@ -60,16 +64,29 @@ def cmd_new(args, cfg) -> None:
     genre = args.genre or (bible.meta.get("genre", "") if bible else "")
     b = Bundle.create(cfg.get("novellas_dir") or "novellas", args.title, series,
                       genre=genre, bible=args.bible or "", slug=args.slug,
-                      target_words=args.target_words)
+                      target_words=args.target_words, length=args.length)
     print(f"created {b.root}")
+    _warn_target(b)
     print("next: write brief.md and outline.md, then add chapter beats "
           "(cli beats, or the Novellas page)")
 
 
+def _warn_target(b: Bundle) -> None:
+    """A pinned target outside the book's length is allowed, but say so."""
+    s = lengths.of(b)
+    tw = b.pinned("target_words")
+    if not s["words_min"] <= tw <= s["words_max"]:
+        print(f"note: {tw:,} words is outside a {s['label']}'s "
+              f"{s['words_min']:,}-{s['words_max']:,}; the outliner plans to "
+              f"{tw:,} in {s['chapters_min']}-{s['chapters_max']} chapters")
+
+
 def cmd_expand(args, cfg) -> None:
     b = expandmod.expand(cfg, args.story, series=args.series, title=args.title,
-                         slug=args.slug, target_words=args.target_words)
+                         slug=args.slug, target_words=args.target_words,
+                         length=args.length)
     print(f"created {b.root} from {args.story}")
+    _warn_target(b)
     print("next: read and fill in brief.md (tone, point of view), then run "
           f"`python3 -m novella_pipeline.cli outline {b.root}` (paid)")
 
@@ -160,7 +177,7 @@ def cmd_status(args, cfg) -> None:
     m = b.manifest()
     p = m.get("pinned", {})
     print(f"{p.get('title')}  [{p.get('series')}]  bible: {p.get('bible') or '-'}  "
-          f"genre: {p.get('genre') or '-'}")
+          f"genre: {p.get('genre') or '-'}  length: {lengths.of(b)['label']}")
     print(f"{b.word_count():,} of {p.get('target_words', 0):,} words")
     for c in b.chapters():
         st = Stage(c["stage"])
@@ -169,6 +186,21 @@ def cmd_status(args, cfg) -> None:
               f"v{v or 0}  next: {NEXT_ACTION[st]}")
     if m.get("spend"):
         print("spend: " + ", ".join(f"{k}={v}" for k, v in sorted(m["spend"].items())))
+
+
+def cmd_check(args, cfg) -> None:
+    path = Path(args.bundle)
+    if path.is_file():
+        b = checkmod.PlainBrief(path, args.section, args.bible or "", args.length)
+    else:
+        if args.section or args.bible or args.length:
+            raise ValueError("--section, --bible and --length are for a plain brief "
+                             "file; a bundle uses the bible and length it pinned")
+        b = _open(args, cfg)
+    r = checkmod.check(b, cfg)
+    print(checkmod.format_report(r))
+    if r.blocked:
+        raise SystemExit(1)
 
 
 def main(argv=None):
@@ -183,7 +215,11 @@ def main(argv=None):
     s.add_argument("--bible", help="series bible, read in place from bibles/")
     s.add_argument("--genre", help="defaults to the bible's genre")
     s.add_argument("--slug")
-    s.add_argument("--target-words", type=int, default=DEFAULT_BOOK_WORDS)
+    s.add_argument("--length", choices=list(lengths.LENGTHS), default=lengths.DEFAULT_LENGTH,
+                   help="novella (10-16 chapters, 25-40k words) or short-novel "
+                        "(15-20 chapters, 50-60k); pinned")
+    s.add_argument("--target-words", type=int,
+                   help="defaults to the length's (30,000 novella, 55,000 short novel)")
     s.set_defaults(fn=cmd_new)
 
     s = sub.add_parser("expand", help="seed a novella from a story bundle; free")
@@ -191,7 +227,9 @@ def main(argv=None):
     s.add_argument("--series", help="defaults to the story's bible's series")
     s.add_argument("--title", help="defaults to the story's title")
     s.add_argument("--slug")
-    s.add_argument("--target-words", type=int, default=DEFAULT_BOOK_WORDS)
+    s.add_argument("--length", choices=list(lengths.LENGTHS), default=lengths.DEFAULT_LENGTH,
+                   help="novella or short-novel; pinned")
+    s.add_argument("--target-words", type=int, help="defaults to the length's")
     s.set_defaults(fn=cmd_expand)
 
     s = sub.add_parser("outline", help="plan the chapters from the brief; PAID")
@@ -237,6 +275,14 @@ def main(argv=None):
     s = sub.add_parser("status", help="chapters and stages; free")
     s.add_argument("bundle")
     s.set_defaults(fn=cmd_status)
+
+    s = sub.add_parser("check", help="what is missing before the bible and the writer; free")
+    s.add_argument("bundle", help="a bundle, or a plain Markdown brief file")
+    s.add_argument("--section", help="brief file only: the heading of one book in it")
+    s.add_argument("--bible", help="brief file only: the bible it would use")
+    s.add_argument("--length", choices=list(lengths.LENGTHS),
+                   help="brief file only: the book length it would be (default novella)")
+    s.set_defaults(fn=cmd_check)
 
     args = p.parse_args(argv)
     cfgmod.load_env()
