@@ -131,10 +131,24 @@ def broken_draft(repo_root):
 
 @pytest.fixture
 def real_story(repo_root):
-    """Copy the one real story bundle's text files (no audio/images/video)."""
+    """Copy the one real story bundle's tracked text files, plus a generated
+    `images/scenes.json` (see `tests/reference_bundle.py`).
+
+    Nothing untracked is copied, even when this checkout has it: `audio/`,
+    `images/` and `video/` are gitignored, so a fresh clone has none of them and
+    the suite must not pass only on the machine that recorded the story.
+    """
+    import copy
+
+    from story_pipeline import config as cfgmod
+    from story_pipeline.bundle import Bundle
+    from tests import reference_bundle
+
     src = REPO_ROOT / "stories" / "amberlight" / "the-cracked-beam"
     dst = repo_root / "stories" / "amberlight" / "the-cracked-beam"
-    shutil.copytree(src, dst, ignore=shutil.ignore_patterns("audio", "video", "*.jpg", "*.png", "*.mp3", "*.mp4"))
+    shutil.copytree(src, dst, ignore=shutil.ignore_patterns(
+        "audio", "images", "video", "*.jpg", "*.png", "*.mp3", "*.mp4", "*.srt"))
+    reference_bundle.write_scenes(copy.deepcopy(cfgmod.load()), Bundle(dst))
     return dst
 
 

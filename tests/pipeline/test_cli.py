@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from story_pipeline import cli, genres, release
+from story_pipeline import calibration, cli, genres, release
 from story_pipeline import config as cfgmod
 from story_pipeline.agents import text
 from story_pipeline.bundle import Bundle
@@ -374,7 +374,8 @@ def test_status_real_story(story, capsys):
     assert "  1   ok     649     570       3  passed (7)  +14%" in out
     assert "5,113 words ~34 min against a 30-minute target (+14%)" in out
     assert "Approved: 8 of 8" in out and "Reviews: " in out
-    assert "5,113 words narrated in 30.8 min" in out            # calibration block
+    m = calibration.measure(story)                              # calibration block
+    assert f"5,113 words narrated in {m['minutes']} min" in out
     assert "Spend:\n  elevenlabs_credits 78275.0" in out and "  gemini_images    41.0" in out
     assert "Casting:\n  narrator             Samara X" in out
     assert "  Mrs Hale             Elizabeth" in out
