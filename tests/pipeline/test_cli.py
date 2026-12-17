@@ -45,6 +45,7 @@ COMMANDS = {
     ("attribute", "s"): "cmd_attribute", ("tts-check",): "cmd_tts_check",
     ("critique", "s"): "cmd_critique", ("record", "s"): "cmd_record",
     ("direct", "s"): "cmd_direct", ("archive", "s"): "cmd_archive", ("all",): "cmd_all",
+    ("brief", "new", "x.md"): "cmd_brief_new",
 }
 
 

@@ -13,6 +13,7 @@ from . import config as cfgmod
 from . import bibles
 from . import calibration
 from . import changelog
+from . import brief as storybrief
 from . import genres
 from . import release
 from . import history
@@ -120,7 +121,34 @@ def _show_outline(b, outline):
     print(f"  python3 -m story_pipeline.cli approve {b.root}")
 
 
+def _apply_brief(args, sp) -> None:
+    """Fill `args` from `--brief`. The brief's settings go through `new`'s own
+    parser, so an unknown genre or length gets the error the flag gives. A flag
+    given on the command line wins over the brief."""
+    if args.notes or args.notes_file:
+        sp.error("--brief replaces --notes and --notes-file; give one or the other")
+    try:
+        flags, args.brief_notes = storybrief.read(args.brief)
+    except storybrief.BriefError as e:
+        sp.error(str(e))
+    from_brief = sp.parse_args(flags)
+    for key in ("genre", "subgenre", "length", "bible"):
+        if getattr(args, key) is None:
+            setattr(args, key, getattr(from_brief, key))
+
+
+def cmd_brief_new(args, cfg):
+    try:
+        p = storybrief.write_blank(args.file, args.title)
+    except storybrief.BriefError as e:
+        sys.exit(str(e))
+    print(f"Wrote {p}. Fill it in, then:")
+    print(f"  python3 -m story_pipeline.cli new --brief {p}")
+
+
 def _read_notes(args) -> str | None:
+    if getattr(args, "brief", None):
+        return getattr(args, "brief_notes", None)
     if getattr(args, "notes_file", None):
         return Path(args.notes_file).read_text().strip()
     return getattr(args, "notes", None)
@@ -929,6 +957,10 @@ def main(argv=None):
         sp.add_argument("--subgenre", help="see: cli genres")
         sp.add_argument("--notes", help="notes to shape the story")
         sp.add_argument("--notes-file", help="the same, read from a file")
+        sp.add_argument("--brief", help="a filled-in audio brief (write a blank one "
+                                        "with: cli brief new FILE). Its settings "
+                                        "act as the flags above, a flag given here "
+                                        "winning; the rest replaces --notes")
         sp.add_argument(
             "--length", type=int, choices=sorted(text.LENGTHS),
             help="target runtime in minutes (default: length_min in config.yaml). "
@@ -1123,7 +1155,17 @@ def main(argv=None):
     add_idea_args(allp)
     allp.set_defaults(fn=cmd_all)
 
+    br = sub.add_parser("brief", help="the audio-story brief template; free")
+    br_sub = br.add_subparsers(dest="brief_cmd", required=True)
+    brn = br_sub.add_parser("new", help="write a blank audio brief to FILE")
+    brn.add_argument("file")
+    brn.add_argument("--title", default="Story Brief",
+                     help="heading for the brief (default: Story Brief)")
+    brn.set_defaults(fn=cmd_brief_new)
+
     args = p.parse_args(argv)
+    if getattr(args, "brief", None):
+        _apply_brief(args, sub.choices[args.cmd])
     # Before anything else, so every command sees the credentials. Previously
     # only calibration-sweep.sh sourced .env, which meant the same command
     # worked from the script and failed from the shell.
