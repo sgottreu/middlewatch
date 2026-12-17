@@ -243,3 +243,19 @@ def test_missing_or_sectionless_brief(repo_root, ideate, capsys):
     assert exit_code("new", "--brief", str(p)) == 2
     assert "has no ## sections" in capsys.readouterr().err
     assert ideate == {}
+
+
+def test_text_under_the_title_leads_the_notes(repo_root):
+    p = write(repo_root, FILLED.replace("# The Lamplighter: Story Brief\n",
+                                        "# The Lamplighter: Story Brief\n\nOne winter, one town.\n"
+                                        "<!-- a guidance note, not notes -->\n"))
+    flags, notes = brief.read(p)
+    assert notes.startswith("One winter, one town.\n\n### Premise")
+    assert "guidance" not in notes
+    assert flags[:2] == ["--genre", "regency"]
+
+
+def test_intro_alone_is_notes(repo_root):
+    p = write(repo_root, "# T\n\nJust a pitch.\n\n## Genre\n\nregency\n")
+    assert brief.read(p) == (["--genre", "regency"], "Just a pitch.")
+    assert brief.intro(brief.brief_md()) == ""                # the blank template has none

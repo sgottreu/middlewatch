@@ -3,7 +3,8 @@
 `new --brief FILE` takes one of these in place of `--genre`, `--length` and the
 rest plus `--notes`. The first three sections are settings and become those
 flags (a flag given on the command line still wins); everything else is notes
-for the ideator, passed exactly as `--notes` would be.
+for the ideator, passed exactly as `--notes` would be. Text under the title,
+before the first section, leads the notes.
 
 Where a section means the same as one in the novella brief
 (`novella_pipeline.bundle.BRIEF_SECTIONS`) it has the same heading, so a parser
@@ -127,13 +128,29 @@ def settings(secs: dict[str, str]) -> list[str]:
     return flags
 
 
-def notes(secs: dict[str, str]) -> str | None:
+def intro(text: str) -> str:
+    """The text under the `#` title, before the first `##` section, guidance
+    comments removed. The Briefs page writes what Scott types "under the
+    title" here."""
+    out: list[str] = []
+    for line in _COMMENT.sub("", text or "").splitlines():
+        m = _HEADING.match(line)
+        if m and len(m.group(1)) >= 2:
+            break
+        if not m:
+            out.append(line)
+    return "\n".join(out).strip()
+
+
+def notes(secs: dict[str, str], lead: str = "") -> str | None:
     """Every filled-in section that is not a setting, as Markdown for the
-    ideator. Sections the template does not have are kept too: nothing written
-    in the brief is dropped. None when there is nothing to say."""
+    ideator, after `lead` (the text under the title). Sections the template
+    does not have are kept too: nothing written in the brief is dropped. None
+    when there is nothing to say."""
     skip = {h.lower() for h, _ in SETTING_SECTIONS}
-    parts = [f"### {k}\n\n{v}" for k, v in secs.items()
-             if k.lower() not in skip and v]
+    parts = [lead.strip()] if (lead or "").strip() else []
+    parts += [f"### {k}\n\n{v}" for k, v in secs.items()
+              if k.lower() not in skip and v]
     return "\n\n".join(parts) or None
 
 
@@ -142,8 +159,10 @@ def read(path: str | Path) -> tuple[list[str], str | None]:
     p = Path(path)
     if not p.is_file():
         raise BriefError(f"no brief at {p}")
-    secs = sections(p.read_text())
+    text = p.read_text()
+    secs = sections(text)
     if not secs:
         raise BriefError(f"{p} has no ## sections; write one with: "
                          f"python3 -m story_pipeline.cli brief new {p.name}")
-    return settings(secs), notes(secs)
+    # The text under the title goes first: it is usually the one-line pitch.
+    return settings(secs), notes(secs, intro(text))

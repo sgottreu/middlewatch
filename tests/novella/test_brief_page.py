@@ -376,3 +376,23 @@ def test_job_log_cancel_routes(client, runs_dir, no_paid):
     r = client.post("/api/brief/saved/ferry/cancel", {})
     assert r.status == 400 and "nothing is running for brief-ferry" in r.json["error"]
     assert client.get("/api/brief/saved/..%2Fx/job").status == 400
+
+
+def test_intro_typed_on_the_page_reaches_new_briefs_notes(client, repo_root, monkeypatch, no_paid):
+    """What Scott types under the title is saved above the sections, and
+    `story_pipeline new --brief` hands it to the ideator."""
+    text = ("# Lantern\n\nA lamplighter's last winter, told in one night.\n\n"
+            "## Genre\n\nfantasy\n\n## Length\n\n30\n\n## Premise\n\nA lamplighter.\n")
+    d = client.post("/api/brief/parse", {"text": text, "form": "audio"}).json
+    assert d["intro"] == "A lamplighter's last winter, told in one night."
+    body = edit(d, name="lantern")
+    body["intro"] += "\nNo dragons."                       # edited on the page
+    assert client.post("/api/brief/save", body).status == 200
+    path = repo_root / "briefs" / "lantern.md"
+    seen = {}
+    monkeypatch.setattr(story_cli.text, "ideate", lambda cfg, sd, g, s, n, b, length_min=None: (
+        seen.update(notes=n), (_ for _ in ()).throw(RuntimeError("stop")))[1])
+    with pytest.raises(RuntimeError):
+        story_cli.main(["new", "--brief", str(path)])
+    assert seen["notes"].startswith("A lamplighter's last winter, told in one night.\nNo dragons.")
+    assert "### Premise\n\nA lamplighter." in seen["notes"]
