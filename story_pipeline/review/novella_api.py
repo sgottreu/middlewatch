@@ -20,6 +20,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 from novella_pipeline import expand as nexpand
+from novella_pipeline import lengths as nlengths
 from novella_pipeline import outliner
 from novella_pipeline import prompts as nprompts
 from novella_pipeline import stages
@@ -261,6 +262,8 @@ def create(cfg: dict, body: dict) -> dict:
     kw = {}
     if body.get("target_words"):
         kw["target_words"] = int(body["target_words"])
+    elif nlengths.series_target(bible):
+        kw["target_words"] = nlengths.series_target(bible)
     b = Bundle.create(_dir(cfg), (body.get("title") or "").strip(), series,
                       genre=genre, bible=name, slug=(body.get("slug") or None), **kw)
     return {"ok": True, "slug": b.slug}

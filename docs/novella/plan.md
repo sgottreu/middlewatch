@@ -68,7 +68,9 @@ pulled out first so the ambience and novella pages don't copy `app.html`.
   beats.
 - Optional `novella:` frontmatter block (series arc, book order, POV/tense,
   word target, timeline, voice notes) — allowed by `validate()`, ignored by the
-  story pipeline. Added when a bible is promoted for novellas.
+  story pipeline. Built in issue #11: the novella agents get it with the series
+  bible, the brief winning; `word_target` is a new book's default target.
+  `docs/story/bible-format.md` documents it.
 
 ## Order
 
@@ -84,8 +86,8 @@ pulled out first so the ambience and novella pages don't copy `app.html`.
 5. ~~In parallel: ambience mixer → bundle/CLI → page; novella bundle/CLI → page~~
    (done 2026-11-25; pages plug in through `server.PLUGINS`).
 6. ~~Ambience concept agent and story-tied mode; novella outliner and "Expand to
-   novella"~~ (done 2026-11-25; the `novella:` frontmatter block waits on a
-   promoted bible).
+   novella"~~ (done 2026-11-25; the `novella:` frontmatter block followed in
+   issue #11).
 7. ~~Import kindle's work; archive the kindle repo~~ (done 2026-11-25). There was
    no Broken Edges novella work to import: kindle held only the 2026-11-09 copy
    of the bible, which the middlewatch draft supersedes, and no stories. Its

@@ -136,6 +136,39 @@ class Bible:
         return target
 
     @property
+    def novella(self) -> dict[str, Any]:
+        """The optional `novella:` block (NOVELLA_FIELDS): series-level defaults
+        for the novella pipeline. The story pipeline never reads it."""
+        block = self.meta.get("novella")
+        return block if isinstance(block, dict) else {}
+
+    def novella_block(self) -> str:
+        """The `novella:` block as the novella agents see it, or "" when the
+        bible has none. The book's own brief and pinned length win over it;
+        the text says so, so the agents know which way a conflict goes."""
+        n = self.novella
+        parts: list[str] = []
+        if str(n.get("series_arc") or "").strip():
+            parts += ["### Series arc", "", str(n["series_arc"]).strip(), ""]
+        if n.get("book_order"):
+            parts += ["### Books in order", ""]
+            parts += [f"{i}. {t}" for i, t in enumerate(n["book_order"], 1)] + [""]
+        if n.get("timeline"):
+            parts += ["### Timeline", ""] + [f"- {t}" for t in n["timeline"]] + [""]
+        if str(n.get("pov_tense") or "").strip():
+            parts += ["### Point of view and tense", "",
+                      str(n["pov_tense"]).strip()
+                      + " (The series default. Where the brief's Point of View and "
+                        "Tense section says otherwise, the brief wins.)", ""]
+        if str(n.get("voice_notes") or "").strip():
+            parts += ["### Voice", "", str(n["voice_notes"]).strip(), ""]
+        if not parts:
+            return ""
+        return "\n".join(["## Novella series notes", "",
+                          "How this series works as books. Where the brief for this book "
+                          "says otherwise, follow the brief.", ""] + parts).rstrip()
+
+    @property
     def story_ideas(self) -> str:
         """The Story Ideas section, for the ideator. Empty if there is none."""
         return (section_body(self.guide, "story ideas") or "").strip()
@@ -505,6 +538,61 @@ VALID_GENDERS = {"female", "male", "neutral"}
 PLACEHOLDERS = ("Replace this with something a story could contradict.",)
 
 
+# The optional `novella:` block: field -> (kind, what it holds). Read by the
+# novella pipeline only (Bible.novella, Bible.novella_block); the story
+# pipeline ignores it.
+NOVELLA_FIELDS: dict[str, tuple[str, str]] = {
+    "series_arc": ("text", "what the books build to, across the series"),
+    "book_order": ("list", "the books' titles in reading order"),
+    "pov_tense": ("text", "the default point of view and tense, e.g. close third, past"),
+    "word_target": ("int", "the default word target for a new book"),
+    "timeline": ("list", "dated events the books must keep to, in order"),
+    "voice_notes": ("text", "how the series' prose sounds as a book"),
+}
+
+
+def _validate_novella(block, err, warn) -> None:
+    from novella_pipeline import lengths as nlengths   # local: keep bibles light
+    if not isinstance(block, dict):
+        err("novella", "must be a mapping of fields",
+            "e.g. `novella:` then indented `series_arc: ...`, `book_order: [...]`. "
+            f"Fields: {', '.join(NOVELLA_FIELDS)}")
+        return
+    for key in block:
+        if key not in NOVELLA_FIELDS:
+            err(f"novella.{key}", "is not a novella field",
+                f"Fields: {', '.join(NOVELLA_FIELDS)}")
+    for key, (kind, what) in NOVELLA_FIELDS.items():
+        if key not in block or block[key] is None:
+            continue
+        val, where = block[key], f"novella.{key}"
+        if kind == "text" and not (isinstance(val, str) and val.strip()):
+            err(where, "must be text", f"{what[:1].upper() + what[1:]}.")
+        elif kind == "list":
+            if not isinstance(val, list) or not val:
+                err(where, "must be a list", f"One line each: {what}.")
+            else:
+                for i, item in enumerate(val):
+                    if not isinstance(item, str) or not item.strip():
+                        err(f"{where}[{i}]", "not a non-empty string")
+        elif kind == "int":
+            if isinstance(val, bool) or not isinstance(val, int) or val <= 0:
+                err(where, f"{val!r} is not a whole number of words",
+                    "e.g. `word_target: 55000`.")
+            else:
+                lo = min(s["words_min"] for s in nlengths.LENGTHS.values())
+                hi = max(s["words_max"] for s in nlengths.LENGTHS.values())
+                if not lo <= val <= hi:
+                    warn(where, f"{val:,} words fits no book length "
+                                f"({lo:,} to {hi:,})",
+                         "A new book's target will sit outside its length; "
+                         "`new` says so when it uses it.")
+    if isinstance(block.get("book_order"), list):
+        seen = [str(t).strip().lower() for t in block["book_order"] if isinstance(t, str)]
+        for t in sorted({t for t in seen if seen.count(t) > 1}):
+            err("novella.book_order", f"{t!r} is listed twice")
+
+
 class Problem:
     """One finding. `fatal` means the ideator would fail or silently misbehave."""
 
@@ -582,6 +670,9 @@ def validate(path: Path, cfg: dict | None = None) -> list[Problem]:
         if key in seen_tropes:
             err(f"series_tropes[{i}]", f"{t['name']!r} is listed twice")
         seen_tropes.add(key)
+
+    if "novella" in bible.meta:
+        _validate_novella(bible.meta["novella"], err, warn)
 
     if "series" not in bible.meta:
         warn("series", f"not set; will display as {bible.name!r}",
