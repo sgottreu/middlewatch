@@ -77,7 +77,19 @@ SECTION_ALIASES = {
     "Point of View and Tense": ("point of view", "pov"),
     "Central Conflict and Stakes": ("central conflict", "conflict", "stakes"),
     "Promise to the Reader": ("promise",),
+    # How the world works. Mirrorvale's notes call it "The world's magic". "World"
+    # and "the world" are left out on purpose: in a notes file those as often
+    # head the setting, which has its own section and its own place in the bible.
+    "World Rules": ("the world's magic", "the world's rules", "rules of the world",
+                    "world's rules", "magic", "the magic", "magic system",
+                    "the magic system", "how magic works", "how the magic works"),
 }
+
+
+def _heading_key(name: str) -> str:
+    """A heading as `section` compares it: case-folded, curly apostrophes made
+    straight, inner whitespace collapsed."""
+    return " ".join(name.replace("\u2019", "'").replace("\u2018", "'").lower().split())
 
 
 @dataclass
@@ -147,10 +159,10 @@ def brief_sections(text: str) -> dict[str, str]:
 def section(secs: dict[str, str], heading: str) -> str | None:
     """The body of a section, "" if it is empty, None if there is no heading.
     The brief's own heading wins over an alias."""
-    names = [heading.lower(), *SECTION_ALIASES.get(heading, ())]
+    names = [_heading_key(heading), *map(_heading_key, SECTION_ALIASES.get(heading, ()))]
     for name in names:
         for k, v in secs.items():
-            if k.lower() == name:
+            if _heading_key(k) == name:
                 return v if brief_body(v) else ""
     return None
 

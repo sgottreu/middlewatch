@@ -348,6 +348,61 @@ def test_sections_at_any_level_and_aliases():
     assert check.section(both, "Main Characters") == "own"
 
 
+WORLD_BRIEF = """# Story notes
+
+## Lamplight
+
+A cozy fantasy novella.
+
+### Premise
+
+A lamplighter keeps a town's lamps.
+
+### {heading}
+
+Every lamp remembers the last hand that lit it.
+
+### Setting
+
+A hill town in winter.
+"""
+
+
+@pytest.mark.parametrize("heading", [
+    "World Rules", "The world's magic", "The world\u2019s magic", "THE WORLD'S MAGIC",
+    "The  world's   magic", "Magic", "The magic", "Magic system", "The magic system",
+    "How magic works", "How the magic works", "Rules of the world", "The world's rules",
+])
+def test_world_rules_found_under_other_headings(cfg, repo_root, heading):
+    p = repo_root / "lamplight.md"
+    p.write_text(WORLD_BRIEF.format(heading=heading))
+    b = check.PlainBrief(p, "Lamplight")
+    secs = check.brief_sections(b.text)
+    assert check.section(secs, "World Rules").startswith("Every lamp remembers")
+    draft = check.draft_from_brief(b, secs)
+    assert "## What must stay consistent\n\nEvery lamp remembers" in draft
+    r = check.check(b, cfg)
+    assert not any("World Rules" in f.message for f in r.bible + r.writer)
+
+
+@pytest.mark.parametrize("heading", ["World", "The world", "Worldbuilding", "Magic shop"])
+def test_world_rules_not_found_under_broader_headings(heading):
+    secs = check.brief_sections(f"# T\n\n### {heading}\n\nA place.\n")
+    assert check.section(secs, "World Rules") is None
+
+
+def test_world_rules_own_heading_wins_over_an_alias():
+    secs = check.brief_sections("## Magic\n\nalias\n\n## World Rules\n\nown\n")
+    assert check.section(secs, "World Rules") == "own"
+
+
+def test_world_rules_alias_in_the_ideas_file_shape(cfg, ideas_file):
+    ideas_file.write_text(MIRRORVALE.replace(
+        "### Cast", "### The world's magic\n\nBooks remember their readers.\n\n### Cast"))
+    r = check.check(check.PlainBrief(ideas_file, "Mirrorvale"), cfg)
+    assert not any("World Rules" in f.message for f in r.bible + r.writer)
+
+
 # ------------------------------------------------------------------ book length
 
 
