@@ -106,8 +106,22 @@ It is pinned at creation and `revise` will not move it — changing length means
 different story, not a revision of this one. Longer settings are a later problem;
 see `LENGTHS` in `story_pipeline/agents/text.py` for what each one implies.
 
-Four commands cost nothing and need no credentials: `genres`, `bibles`, `lint`,
-and `record --dry-run`.
+To start from a written brief instead of flags, write a blank one, fill it in,
+and pass it to `new`:
+
+```bash
+python3 -m story_pipeline.cli brief new briefs/lamplighter.md
+python3 -m story_pipeline.cli new --brief briefs/lamplighter.md
+```
+
+The brief's Genre, Length and Series Bible sections act as `--genre` /
+`--subgenre`, `--length` and `--bible` (a flag on the command line still wins),
+and the rest of the brief goes to the ideator in place of `--notes`, so `--brief`
+is refused together with `--notes` or `--notes-file`. The template lives in
+`story_pipeline/brief.py`.
+
+Five commands cost nothing and need no credentials: `genres`, `bibles`, `lint`,
+`brief new` and `record --dry-run`.
 
 ## Where it runs
 

@@ -48,7 +48,8 @@ More: [review-ui.md](review-ui.md), [casting.md](casting.md).
 
 | Step | Command | Cost |
 |---|---|---|
-| Ideate | `new --genre G [--subgenre S] [--bible B] [--length {15,30}] [--notes "…" \| --notes-file F]` | paid |
+| Blank brief | `brief new FILE [--title T]` | free |
+| Ideate | `new --genre G [--subgenre S] [--bible B] [--length {15,30}] [--notes "…" \| --notes-file F \| --brief F]` | paid |
 | Revise outline | `revise <story> "what to change"` | paid |
 | **Gate 1** | `approve <story>` | free |
 | Write | `write <story> [--restart] [--force]` | paid, largest text cost |
