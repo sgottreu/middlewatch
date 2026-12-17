@@ -9,6 +9,8 @@
     python3 -m novella_pipeline.cli approve <bundle> --chapter 1 --summary-file F [--details-file F]
     python3 -m novella_pipeline.cli send-back <bundle> --chapter 1 --to outlined
     python3 -m novella_pipeline.cli status <bundle>
+    python3 -m novella_pipeline.cli check <bundle>                            # free
+    python3 -m novella_pipeline.cli check <brief.md> [--section S] [--bible NAME]  # free
 
 <bundle> is a path (novellas/<series>/<slug>) or a bare slug. outline, draft and review
 stream the model's text to stdout as it arrives, which is what the review
@@ -26,6 +28,7 @@ from pathlib import Path
 from story_pipeline import bibles
 from story_pipeline import config as cfgmod
 
+from . import check as checkmod
 from . import expand as expandmod
 from . import outliner, stages
 from .bundle import DEFAULT_BOOK_WORDS, Bundle, resolve
@@ -171,6 +174,21 @@ def cmd_status(args, cfg) -> None:
         print("spend: " + ", ".join(f"{k}={v}" for k, v in sorted(m["spend"].items())))
 
 
+def cmd_check(args, cfg) -> None:
+    path = Path(args.bundle)
+    if path.is_file():
+        b = checkmod.PlainBrief(path, args.section, args.bible or "")
+    else:
+        if args.section or args.bible:
+            raise ValueError("--section and --bible are for a plain brief file; a "
+                             "bundle uses the bible it pinned")
+        b = _open(args, cfg)
+    r = checkmod.check(b, cfg)
+    print(checkmod.format_report(r))
+    if r.blocked:
+        raise SystemExit(1)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="novella_pipeline", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -237,6 +255,12 @@ def main(argv=None):
     s = sub.add_parser("status", help="chapters and stages; free")
     s.add_argument("bundle")
     s.set_defaults(fn=cmd_status)
+
+    s = sub.add_parser("check", help="what is missing before the bible and the writer; free")
+    s.add_argument("bundle", help="a bundle, or a plain Markdown brief file")
+    s.add_argument("--section", help="brief file only: the heading of one book in it")
+    s.add_argument("--bible", help="brief file only: the bible it would use")
+    s.set_defaults(fn=cmd_check)
 
     args = p.parse_args(argv)
     cfgmod.load_env()
