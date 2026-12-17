@@ -303,6 +303,32 @@ that template: novella `BRIEF_SECTIONS`, or the audio one in
     title and unplaced sections after the template's.
   - `--json` prints the whole result for the review page (issue #24).
 
+## Brief page (issue #24, 2026-12-17)
+
+The **Briefs** tab of the review UI is `/briefs`: `story_pipeline/review/briefs.html`
+and `brief_api.py`, a plugin like `/novellas`.
+
+1. **Paste.** Paste a brief in any shape, optionally naming one book's section
+   (as `check --section`). A book's section pasted whole, with its own `##`
+   heading, is read as that book: the heading becomes the title.
+2. **Guess.** `brief_parse` guesses the form and the page shows its clues,
+   with a Novella / Audio story switch. "Couldn't tell" waits for a pick, and
+   switching re-sorts the pasted text into the other template.
+3. **Fill in.** One field per section, each with its guidance note, and empty
+   ones highlighted. Unplaced text is listed apart and can be added to a
+   section.
+4. **Check.** A novella gets `check`'s findings, with the length the brief asks
+   for preselected (Mirrorvale: short novel). An audio story gets its empty
+   sections and any genre, subgenre, length or bible `new --brief` would
+   refuse, in the flag's own words. The findings rerun as you edit.
+5. **Save.** Nothing is written until you press Save.
+   - **Novella:** created with `Bundle.create`, with the brief as `brief.md`.
+     The page links to it on `/novellas`.
+   - **Audio story:** written to `briefs/<name>.md` (`briefs_dir`), never under
+     `stories/`. The page shows the `new --brief` command. **Run the ideator**
+     is the page's one paid action: it is armed ("Confirm — paid call") and
+     runs as a job (`brief-<name>`).
+
 ## Book length (issue #14, 2026-12-16)
 
 ```bash

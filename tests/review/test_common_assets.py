@@ -35,7 +35,7 @@ def test_near_miss_asset_paths_404(client, path):
     assert_not_found(client.get(path))
 
 
-UI_PAGES = ["app.html", "casting.html", "ambience.html", "novellas.html"]
+UI_PAGES = ["app.html", "casting.html", "ambience.html", "novellas.html", "briefs.html"]
 
 
 def test_css_defines_the_shared_palette():

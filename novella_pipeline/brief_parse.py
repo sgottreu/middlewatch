@@ -38,7 +38,7 @@ from pathlib import Path
 from story_pipeline import brief as audio_brief
 from story_pipeline.agents.text import LENGTHS as AUDIO_LENGTHS
 
-from .brief_text import (CHAPTERS_ASKED, WORDS_ASKED, brief_sections,
+from .brief_text import (CHAPTERS_ASKED, HEADING, WORDS_ASKED, brief_sections,
                          extract_section, find_section, genre_named, intro_of,
                          plain_title)
 from .bundle import BRIEF_SECTIONS as NOVELLA_SECTIONS
@@ -203,6 +203,45 @@ def parse_file(path: str | Path, section_name: str | None = None,
     if section_name:
         heading, text = extract_section(text, section_name, p)
     return parse(text, form, plain_title(text, heading, p))
+
+
+def unwrap(text: str) -> tuple[str, str]:
+    """(heading, body) when the text is one book's section pasted whole: it
+    opens (after any `#` title) on the only heading at its level, which is not
+    a template section, with deeper headings under it. Else ("", text).
+
+    Without this a pasted `## Mirrorvale` would be the brief's one section and
+    everything under it would be its body.
+    """
+    lines = text.splitlines()
+    heads = [(i, len(m.group(1)), m.group(2).strip()) for i, m in
+             ((i, HEADING.match(l)) for i, l in enumerate(lines)) if m]
+    below_title = [h for h in heads if h[1] >= 2]
+    if not below_title:
+        return "", text
+    top = min(h[1] for h in below_title)
+    at_top = [h for h in below_title if h[1] == top]
+    i, _, name = below_title[0]
+    before = [l for l in lines[:i] if l.strip() and not HEADING.match(l)]
+    known = any(find_section({name: ""}, h) for f in FORMS for h in TEMPLATES[f])
+    if len(at_top) != 1 or at_top[0] != below_title[0] or before or known \
+            or len(below_title) < 2:
+        return "", text
+    return name, "\n".join(lines[i + 1:]).strip() + "\n"
+
+
+def parse_pasted(text: str, section_name: str | None = None,
+                 form: str | None = None) -> Parsed:
+    """`parse` on text pasted into the brief page: one book's section of it
+    when `section_name` is given (as `check --section`), and a single wrapping
+    heading taken as the title."""
+    text = (text or "").replace("\r\n", "\n")
+    heading = ""
+    if (section_name or "").strip():
+        heading, text = extract_section(text, section_name, Path("the pasted text"))
+    else:
+        heading, text = unwrap(text)
+    return parse(text, form, plain_title(text, heading, Path("brief")))
 
 
 def render(r: Parsed, form: str | None = None) -> str:

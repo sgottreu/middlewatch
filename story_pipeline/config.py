@@ -19,6 +19,9 @@ DEFAULTS: dict[str, Any] = {
     # Novellas: novellas_dir/<series>/<slug>/. Never under stories_dir, whose
     # glob would pick them up as story bundles.
     "novellas_dir": "novellas",
+    # Audio-story briefs saved from the Briefs page: briefs_dir/<name>.md, read
+    # by `new --brief`. Kept out of stories_dir for the same reason.
+    "briefs_dir": "briefs",
     "bibles_dir": "bibles",
     # Target runtime in minutes. See LENGTHS in agents/text.py for what each
     # setting implies; --length on `new` overrides it per story, and whichever
