@@ -11,7 +11,7 @@ an audio story) call no model, and nothing is written until a save:
 
 - a novella is created with the novella pipeline's `Bundle.create` (title,
   series, genre, bible, length), and the brief becomes its `brief.md`;
-- an audio brief is written to `audio-briefs/<name>.md` (`briefs_dir` in
+- an audio brief is written to `audio-briefs/<name>.md` (`audio_briefs_dir` in
   config), a file `python3 -m story_pipeline.cli new --brief` reads.
 
 Committed briefs (`briefs/<slug>.md`, `committed_briefs_dir`; the format is in
@@ -65,8 +65,8 @@ def release(cfg: dict, meta: dict) -> None:
     return None
 
 
-def _briefs_dir(cfg: dict) -> Path:
-    return Path(cfg.get("briefs_dir") or "audio-briefs")   # config.DEFAULTS
+def _audio_briefs_dir(cfg: dict) -> Path:
+    return Path(cfg.get("audio_briefs_dir") or "audio-briefs")   # config.DEFAULTS
 
 
 def _committed_dir(cfg: dict) -> Path:
@@ -81,7 +81,7 @@ def _brief_path(cfg: dict, name: str) -> Path:
     """audio-briefs/<name>.md, with the name confined to a plain slug."""
     if not _NAME.fullmatch(name or ""):
         raise ValueError(f"not a brief name: {name!r} (lowercase letters, digits and -)")
-    return _briefs_dir(cfg) / f"{name}.md"
+    return _audio_briefs_dir(cfg) / f"{name}.md"
 
 
 # --------------------------------------------------------------------------- #
@@ -91,7 +91,7 @@ def _brief_path(cfg: dict, name: str) -> Path:
 
 def options(cfg: dict) -> dict:
     """What the page's selects offer, and the saved audio briefs."""
-    d = _briefs_dir(cfg)
+    d = _audio_briefs_dir(cfg)
     return {
         "bibles": bibles.available(_bibles_dir(cfg)),
         "genres": genres.available(),
@@ -99,7 +99,7 @@ def options(cfg: dict) -> dict:
                             for k, v in nlengths.LENGTHS.items()],
         "audio_lengths": sorted(AUDIO_LENGTHS),
         "saved": sorted(p.stem for p in d.glob("*.md")) if d.is_dir() else [],
-        "briefs_dir": str(d),
+        "audio_briefs_dir": str(d),
         "committed_dir": str(_committed_dir(cfg)),
     }
 
@@ -264,7 +264,7 @@ def _imported(cfg: dict, b: brief_file.CommittedBrief) -> bool:
         except (NovellaError, FileNotFoundError):
             return False
     if b.form == "audio":
-        return (_briefs_dir(cfg) / f"{b.slug}.md").is_file()
+        return (_audio_briefs_dir(cfg) / f"{b.slug}.md").is_file()
     return False
 
 

@@ -136,6 +136,7 @@ def test_options(client, bible):
     assert bible in d["bibles"] and "regency" in d["genres"]
     assert [x["value"] for x in d["novella_lengths"]] == ["novella", "short-novel"]
     assert d["audio_lengths"] == [15, 30] and d["saved"] == []
+    assert d["audio_briefs_dir"] == "audio-briefs" and "briefs_dir" not in d
 
 
 # ------------------------------------------------------------------ parse
