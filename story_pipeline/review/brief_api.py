@@ -319,7 +319,9 @@ def save(cfg: dict, body: dict) -> dict:
                  or (bible.meta.get("genre", "") if bible else ""))
         b = NovellaBundle.create(cfg.get("novellas_dir") or "novellas", r.title, series,
                                  genre=genre, bible=name, length=body.get("length") or None,
-                                 slug=(body.get("slug") or None))
+                                 slug=(body.get("slug") or None),
+                                 target_words=nlengths.series_target(
+                                     bible, body.get("length") or None))
         b.brief_path.write_text(md)
         return {"ok": True, "form": "novella", "slug": b.slug, "path": str(b.brief_path),
                 "url": f"/novellas#/n/{b.slug}"}

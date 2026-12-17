@@ -97,6 +97,40 @@ the prose body is fine; the split has already happened by then.
 | `subgenres` | no | Which of the genre's subgenres this series uses, in order of preference. New outline picks the one this series has used least (ties go to list order) instead of the genre's first. An explicit `--subgenre` outside the list is refused before any model call. |
 | `exclude_tropes` | no | Genre tropes this series' world rules out, named exactly as in the genre file. Removed from the ideator's menu and from the outline check. |
 | `series_tropes` | no | `{name, note}` entries added to this series' trope menu only. The note is all the ideator sees of what the trope means. |
+| `novella` | no | Series-level notes for the novella pipeline only; the story pipeline ignores it. See *The `novella:` block*. |
+
+### The `novella:` block
+
+Optional, and read only by the novella pipeline (`novella_pipeline/`). The story
+pipeline ignores it: a story's prompts are the same with or without it.
+
+```yaml
+novella:
+  series_arc: "The road is failing; across three books the wardens learn who laid it."
+  book_order: [Glasswood, The Hollin Ferry, Sea Glass]
+  pov_tense: "Close third on one warden per book, past tense."
+  word_target: 55000
+  timeline:
+    - "Year 1, winter: the first crack."
+    - "Year 2, spring: the ferry sinks."
+  voice_notes: "Quiet, weathered, a little wry."
+```
+
+Every field is optional; any other key is an error.
+
+| Field | Holds | What reads it |
+|---|---|---|
+| `series_arc` | text | The novella outliner, writer and editor, as *Series arc* in the series bible they're given. |
+| `book_order` | list of titles, reading order, no repeats | The same, as *Books in order*. |
+| `timeline` | list of dated events | The same, as *Timeline*. |
+| `pov_tense` | text | The same, as the series default. Where the brief's *Point of View and Tense* says otherwise, the brief wins, and the prompt says so. |
+| `voice_notes` | text | The same, as *Voice*. |
+| `word_target` | whole number of words | A new book's target (`new`, `expand`, the Novellas and Briefs pages) when it fits the book's length. An explicit target always wins, and a target outside the length is ignored in favour of the length's default. Not shown to the agents. `bible check` warns when it fits no length at all. |
+
+**Drafts and Promote.** The block can be written in a promoted bible, or in a
+draft's own frontmatter. A promote takes it from the draft when the draft has
+one, and otherwise keeps the promoted bible's, the same way it keeps `voices` and
+`art_style`, so promoting again never drops it.
 
 ### Narrowing the genre
 

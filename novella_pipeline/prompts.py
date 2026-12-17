@@ -113,11 +113,19 @@ def agent_system(name: str, b: Bundle) -> str:
     return out
 
 
+def series_bible(bible: bibles.Bible, ideator: bool = False) -> str:
+    """The bible as a novella agent sees it: the story pipeline's prompt block,
+    then the bible's `novella:` block (series arc, book order, timeline, POV and
+    tense, voice), which only the novella agents get."""
+    block = bible.novella_block()
+    return bible.prompt_block(ideator=ideator) + (("\n\n" + block) if block else "")
+
+
 def canon_block(b: Bundle, cfg: dict) -> str:
     parts = []
     bible = bible_of(b, cfg)
     if bible:
-        parts.append(_tag("series_bible", bible.prompt_block()))
+        parts.append(_tag("series_bible", series_bible(bible)))
     parts.append(_tag("story_brief", strip_comments(_read(b.brief_path))))
     parts.append(_tag("outline", _read(b.outline_path)))
     return "\n\n".join(parts)

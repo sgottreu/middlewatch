@@ -20,6 +20,8 @@ the one road from the first to the second:
 What it never touches: a `voice` or `portrait` already in `<name>.md` (casting
 apply writes those, and a promote must not undo a casting session), and the
 series-level `voices`, `art_style` and `minor_names`, which the draft cannot hold.
+A `novella:` block is taken from the draft's frontmatter if it has one, and
+otherwise kept from the promoted bible.
 
 `preview` writes nothing. `promote` writes only when the result differs, only
 when `bible check` finds nothing fatal, and logs the change. `fill_draft` writes
@@ -469,6 +471,13 @@ def build(name: str, bibles_dir: str | Path = "bibles") -> Preview:
         if old_meta.get(key):
             meta[key] = old_meta[key]
             preserved[key] = True
+    # The novella block: from the draft's frontmatter when it has one, else
+    # kept from the promoted bible, so a promote never drops it.
+    if draft.front.get("novella"):
+        meta["novella"] = draft.front["novella"]
+    elif old_meta.get("novella"):
+        meta["novella"] = old_meta["novella"]
+        preserved["novella"] = True
     assets = {}
     for key, exts in (("map", ("jpg", "png")), ("layout", ("png", "jpg"))):
         for ext in exts:

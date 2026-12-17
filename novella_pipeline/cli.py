@@ -69,7 +69,9 @@ def cmd_new(args, cfg) -> None:
     genre = args.genre or (bible.meta.get("genre", "") if bible else "")
     b = Bundle.create(cfg.get("novellas_dir") or "novellas", args.title, series,
                       genre=genre, bible=args.bible or "", slug=args.slug,
-                      target_words=args.target_words, length=args.length)
+                      target_words=args.target_words
+                      or lengths.series_target(bible, args.length),
+                      length=args.length)
     print(f"created {b.root}")
     _warn_target(b)
     print("next: write brief.md and outline.md, then add chapter beats "
