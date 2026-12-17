@@ -42,3 +42,14 @@ E, F and H carry the revised copy:
 - **Headline:** "Something for every quiet hour."
 
 A–D and G still have the earlier copy, including one-person-studio wording in G.
+
+## Round 3: E and F, what's out now (2026-12-14)
+
+| File | Option | Change from round 2 |
+|---|---|---|
+| `StudioV2.dc.html` | E′ · Studio Index | No index table or ambience feature. Audio stories is the only full section; "Next" is one ruled strip (novella, soundscapes, games). |
+| `ImprintV2.dc.html` | F′ · The Imprint | One small cover (280px) beside the copy instead of two large covers. "What we make" became a one-line "Coming next" band. |
+
+Both say only audio stories is out now. Next is listed as: a first Kindle novella,
+soundscapes, then small games. When the novella ships, move it up into its own
+section and take it off the next line.
