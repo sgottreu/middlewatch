@@ -1,15 +1,14 @@
 """Fixtures for the bundle / CLI / media group.
 
-`story` is the real Cracked Beam bundle (text files only) copied into the
-scratch repo root, plus the real timeline JSON files and empty stand-in mp3s so
-that narration-dependent code has something to read. Nothing here writes to the
+`story` is the real Cracked Beam bundle (tracked text files only) copied into
+the scratch repo root, plus generated timelines and empty stand-in mp3s so that
+narration-dependent code has something to read (`tests/reference_bundle.py`). Nothing here writes to the
 real repo.
 """
 from __future__ import annotations
 
 import copy
 import json
-import shutil
 import types
 from pathlib import Path
 
@@ -17,9 +16,8 @@ import pytest
 
 from story_pipeline import config as cfgmod
 from story_pipeline.bundle import Bundle
-from tests.conftest import REPO_ROOT
+from tests import reference_bundle
 
-REAL = REPO_ROOT / "stories" / "amberlight" / "the-cracked-beam"
 
 
 @pytest.fixture
@@ -33,9 +31,7 @@ def cfg():
 @pytest.fixture
 def story(real_story):
     b = Bundle.open(real_story)          # recreates audio/ and the other empty dirs
-    for p in (REAL / "audio").glob("*.timeline.json"):
-        shutil.copy(p, b.root / "audio" / p.name)
-        (b.root / "audio" / p.name.replace(".timeline.json", ".mp3")).write_bytes(b"x")
+    reference_bundle.write_timelines(copy.deepcopy(cfgmod.load()), b)
     return b
 
 
