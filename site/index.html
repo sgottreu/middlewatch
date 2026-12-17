@@ -4,404 +4,365 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Middle Watch</title>
-<meta name="description" content="Original narrated short fiction and long-form ambience. Regency, fantasy, sci-fi.">
+<meta name="description" content="Something for every quiet hour. Middle Watch is a small studio making stories to listen to, with books and soundscapes on the way.">
 
 <meta property="og:title" content="Middle Watch">
-<meta property="og:description" content="Original narrated short fiction and long-form ambience. Regency, fantasy, sci-fi.">
+<meta property="og:description" content="Something for every quiet hour. Stories to listen to, with books and soundscapes on the way.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://middlewatch.co">
-<meta name="theme-color" content="#131E2B">
+<meta name="theme-color" content="#F6F5F1">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Archivo:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 
 <style>
+/* E′ · Studio Index. Source: site/landing-options/StudioV2.dc.html */
 :root{
-  /* A room at two in the morning: night through the window, one lamp lit. */
-  --night:      #131E2B;
-  --night-deep: #0C141D;
-  --candle:     #E8A44C;
-  --candle-dim: #8A6534;
-  --paper:      #EFE6D4;
-  --paper-soft: #C9BEA8;
-  --cold:       #7E8FA3;
+  --paper:  #F6F5F1;
+  --ink:    #111111;
+  --body:   #2A2A27;
+  --muted:  #55554F;
+  --rule:   #D2D1CB;
+  --dim:    #3A3A36;
+  --light:  #CFCEC8;
+  --accent: #E4481C;
+  --accent-deep: #B8320C;
 
-  --measure: 34rem;
-  --gutter: clamp(1.5rem, 5vw, 4rem);
-
-  --step--1: clamp(.82rem, .78rem + .2vw, .92rem);
-  --step-0:  clamp(1.05rem, 1rem + .25vw, 1.18rem);
-  --step-1:  clamp(1.35rem, 1.2rem + .6vw, 1.7rem);
-  --step-2:  clamp(1.9rem, 1.5rem + 1.6vw, 2.9rem);
-  --step-3:  clamp(2.8rem, 1.9rem + 3.6vw, 5.4rem);
+  --display: "Inter Tight", "Inter", system-ui, sans-serif;
+  --text:    "Inter", system-ui, sans-serif;
+  --mono:    "JetBrains Mono", ui-monospace, monospace;
 }
 
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{
   margin:0;
-  background:var(--night);
-  color:var(--paper);
-  font-family:"Libre Caslon Text",Georgia,serif;
-  font-size:var(--step-0);
-  line-height:1.72;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--text);
   -webkit-font-smoothing:antialiased;
 }
 
-/* The lamp. A single warm source top-left, falling off into the room. */
-body::before{
-  content:"";
-  position:fixed;
-  inset:0;
-  background:
-    radial-gradient(60rem 40rem at 18% -10%, rgba(232,164,76,.13), transparent 62%),
-    radial-gradient(40rem 30rem at 92% 8%, rgba(126,143,163,.07), transparent 60%);
-  pointer-events:none;
-  z-index:0;
-}
-main,header,footer{position:relative;z-index:1}
+a{color:var(--ink);text-decoration-color:var(--accent);text-underline-offset:.22em;text-decoration-thickness:2px}
+a:hover{color:var(--accent-deep)}
+a:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 
-.wrap{
-  max-width:64rem;
-  margin:0 auto;
-  padding-inline:var(--gutter);
+.wrap{max-width:1320px;margin:0 auto;padding:0 clamp(1.25rem,4vw,3.5rem)}
+
+/* Small uppercase labels used throughout. */
+.label{
+  margin:0;
+  font-family:var(--mono);
+  font-weight:500;
+  font-size:.8rem;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:var(--muted);
 }
 
-a{color:inherit}
-:focus-visible{
-  outline:2px solid var(--candle);
-  outline-offset:3px;
-  border-radius:2px;
-}
+.tap{display:inline-flex;align-items:center;min-height:44px}
 
-/* ---------------------------------------------------------- masthead */
+/* ---------------------------------------------------------- nav */
 
-header{padding-block:clamp(1.75rem,4vw,2.75rem)}
-.mark{
-  font-family:"Libre Caslon Display",Georgia,serif;
-  font-size:var(--step-0);
-  letter-spacing:.14em;
-  color:var(--paper-soft);
-  text-decoration:none;
-  display:inline-block;
+.top{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:1rem 2rem;padding:1.5rem 0;border-bottom:1px solid var(--ink);
 }
+.brand{display:flex;align-items:center;gap:.75rem;text-decoration:none;min-height:44px}
+.mark{display:grid;grid-template-columns:repeat(2,10px);gap:3px}
+.mark span{width:10px;height:10px;background:var(--ink)}
+.mark span:nth-child(2){background:var(--accent)}
+.brand-name{font-family:var(--display);font-weight:600;font-size:1.25rem;letter-spacing:-.02em}
+
+.nav{display:flex;flex-wrap:wrap;gap:.25rem 1.75rem;font-size:.95rem;font-weight:500}
+.nav a{text-decoration:none}
+.nav a:hover{text-decoration:underline;text-decoration-color:var(--accent)}
 
 /* ---------------------------------------------------------- hero */
 
-.hero{padding-block:clamp(1rem,3vw,2.5rem) clamp(3rem,7vw,5.5rem)}
-
-.lede{
-  font-family:"Libre Caslon Display",Georgia,serif;
-  font-size:var(--step-3);
-  line-height:1.02;
-  margin:0 0 1.4rem;
-  max-width:15ch;
-  text-wrap:balance;
-}
-
-.blurb{
+.hero{padding:clamp(4rem,9vw,8rem) 0 clamp(3rem,5vw,4.5rem)}
+.hero .label{margin-bottom:2rem}
+.hero h1{
   margin:0;
-  max-width:var(--measure);
-  color:var(--paper-soft);
-  font-size:var(--step-1);
-  line-height:1.55;
+  font-family:var(--display);font-weight:600;
+  font-size:clamp(3rem,8.4vw,8.5rem);line-height:.94;letter-spacing:-.045em;
+  max-width:12ch;
+}
+.dot{color:var(--accent)}
+.hero-sub{
+  margin:clamp(2rem,4vw,3rem) 0 0;max-width:38rem;
+  font-size:clamp(1.1rem,1.6vw,1.35rem);line-height:1.5;color:var(--body);
 }
 
-/* ---------------------------------------------------------- the watch band */
-
-.watch{margin-top:clamp(3rem,7vw,5rem)}
-
-.band{
-  position:relative;
-  height:5.5rem;
-  border-top:1px solid rgba(201,190,168,.22);
-  border-bottom:1px solid rgba(201,190,168,.22);
-  display:grid;
-  grid-template-columns:1fr 1fr 1fr;
+.meta{
+  margin:clamp(3rem,6vw,5rem) 0 0;
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.5rem 2rem;
+  border-top:1px solid var(--ink);padding-top:1.25rem;
 }
+.meta dt,.specs dt{font-family:var(--mono);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.meta dd{margin:.5rem 0 0;font-weight:500}
+.meta dd a{margin-top:-12px}
 
-.seg{
-  position:relative;
-  border-right:1px solid rgba(201,190,168,.16);
-  display:flex;
-  align-items:flex-end;
-  padding:0 0 .55rem .7rem;
-}
-.seg:last-child{border-right:0}
+/* ---------------------------------------------------------- listen */
 
-.seg-name{
-  font-family:"Archivo",system-ui,sans-serif;
-  font-size:var(--step--1);
-  letter-spacing:.02em;
-  color:var(--cold);
-}
+.listen{padding:clamp(3rem,6vw,5rem) 0;border-top:2px solid var(--ink)}
+.feature{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(2rem,5vw,5rem);align-items:center}
 
-/* The middle segment is the only lit one. That is the whole idea. */
-.seg--middle{
-  background:linear-gradient(180deg, rgba(232,164,76,.16), rgba(232,164,76,.04));
+.player{
+  background:var(--ink);aspect-ratio:4 / 3;
+  display:flex;flex-direction:column;justify-content:space-between;
+  padding:clamp(1.25rem,3vw,2rem);
 }
-.seg--middle .seg-name{color:var(--candle)}
+.player-head,.player-time{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--light)}
+.player-head{display:flex;justify-content:space-between}
+.wave{display:flex;align-items:center;gap:3px;height:58%}
+.bar{flex:1;min-width:2px;background:var(--paper);transform-origin:center;animation:pulse 3.6s ease-in-out infinite}
+.bar.played{background:var(--accent)}
+@keyframes pulse{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.72)}}
+@media (prefers-reduced-motion:reduce){.bar{animation:none}}
+.player-foot{display:flex;align-items:center;gap:.75rem}
+.track{flex:1;height:2px;background:var(--dim);position:relative}
+.track span{position:absolute;left:0;top:0;height:2px;width:38%;background:var(--accent)}
 
-.bells{
-  position:absolute;
-  inset:0;
-  pointer-events:none;
+.listen .label{margin-bottom:1.25rem}
+.listen h2{
+  margin:0;font-family:var(--display);font-weight:600;
+  font-size:clamp(2.25rem,4.6vw,4rem);line-height:1;letter-spacing:-.04em;
 }
-.bell{
-  position:absolute;
-  top:0;
-  width:1px;
-  height:.62rem;
-  background:var(--candle-dim);
-}
-.bell--eight{height:1.15rem;background:var(--candle)}
+.listen-desc{margin:1.5rem 0 0;font-size:1.1rem;line-height:1.6;color:var(--body);max-width:34rem}
 
-.hours{
-  position:relative;
-  height:1.6rem;
-  font-family:"Archivo",system-ui,sans-serif;
-  font-size:var(--step--1);
-  color:var(--cold);
-}
-.hour{position:absolute;top:.35rem;transform:translateX(-50%);white-space:nowrap}
-.hour:first-child{transform:none}
-.hour:last-child{transform:translateX(-100%)}
-
-.now{
-  position:absolute;
-  top:-1px;
-  bottom:-1px;
-  width:2px;
-  background:var(--paper);
-  opacity:0;
-  transition:left 1.1s cubic-bezier(.22,.61,.36,1), opacity .5s ease;
-}
-.now::after{
-  content:"";
-  position:absolute;
-  left:50%;
-  top:-4px;
-  width:7px;
-  height:7px;
-  margin-left:-3.5px;
-  border-radius:50%;
-  background:var(--paper);
-}
-.band.ready .now{opacity:1}
-
-.watch-note{
-  margin:1.15rem 0 0;
-  max-width:var(--measure);
-  font-size:var(--step--1);
-  line-height:1.65;
-  color:var(--cold);
-}
-.watch-note strong{color:var(--paper-soft);font-weight:400}
-
-@media (prefers-reduced-motion:reduce){
-  .now{transition:none}
-}
-
-/* ---------------------------------------------------------- channels */
-
-.channels{
-  padding-block:clamp(3rem,7vw,5rem);
-  border-top:1px solid rgba(201,190,168,.14);
-  display:grid;
-  gap:clamp(2.5rem,5vw,4rem);
-}
-@media (min-width:46rem){
-  .channels{grid-template-columns:1fr 1fr;gap:4rem}
-}
-
-.channel h2{
-  font-family:"Libre Caslon Display",Georgia,serif;
-  font-size:var(--step-2);
-  line-height:1.1;
-  margin:0 0 .5rem;
-  font-weight:400;
-}
-.channel-desc{margin:0 0 1.25rem;color:var(--paper-soft);max-width:32ch}
-.channel-kind{
-  font-family:"Archivo",system-ui,sans-serif;
-  font-size:var(--step--1);
-  color:var(--cold);
-  margin:0 0 .9rem;
-}
-
-/* Stories carry a face and a line of text; ambience carries a room and no face.
-   The two blocks are weighted differently for the same reason. */
-.channel--stories{border-left:2px solid var(--candle);padding-left:1.4rem}
-.channel--ambience{border-left:1px solid rgba(126,143,163,.4);padding-left:1.4rem}
-
-.handle{
-  font-family:"Archivo",system-ui,sans-serif;
-  font-size:var(--step-0);
-  color:var(--candle);
-  display:block;
-}
-.channel--ambience .handle{color:var(--paper-soft)}
-
+.channel{margin:2rem 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:.75rem 1.25rem}
+/* The channel isn't live yet, so this is a plain badge, not a link. When it
+   goes live, make it <a class="soon" href="https://www.youtube.com/@middlewatchstories">
+   with "Listen on YouTube", and add .soon:hover{background:var(--accent-deep)}. */
 .soon{
-  font-family:"Archivo",system-ui,sans-serif;
-  font-size:var(--step--1);
-  color:var(--cold);
-  margin:.15rem 0 0;
+  display:inline-flex;align-items:center;gap:.6rem;min-height:48px;padding:0 1.4rem;
+  background:var(--ink);color:#FFFFFF;font-weight:600;font-size:.98rem;
 }
+.handle{font-family:var(--mono);font-size:.85rem;color:var(--body)}
 
-.launch{
-  font-size:var(--step--1);
-  line-height:1.65;
-  color:var(--cold);
-  margin:0;
-  max-width:var(--measure);
-  padding-top:.5rem;
+.specs{margin:2rem 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--ink)}
+.specs div{padding:.9rem 0;border-bottom:1px solid var(--rule)}
+.specs dt{font-size:.72rem}
+.specs dd{margin:.35rem 0 0;font-weight:500}
+
+/* ---------------------------------------------------------- next */
+
+.next{padding:0 0 clamp(3rem,6vw,5rem)}
+.next-strip{
+  display:grid;grid-template-columns:8rem repeat(3,minmax(0,1fr));gap:2rem;align-items:baseline;
+  border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);padding:1.25rem 0;
 }
-@media (min-width:46rem){
-  .launch{grid-column:1 / -1}
+.next-strip h2{font-size:.8rem}
+.next-strip p{margin:0;font-size:.95rem;line-height:1.5;color:var(--body)}
+.next-strip strong{font-weight:600;color:var(--ink)}
+
+/* ---------------------------------------------------------- about */
+
+.about{padding:clamp(3rem,6vw,5rem) 0 clamp(4rem,8vw,6rem)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:clamp(1.5rem,4vw,4rem)}
+.about-lead{
+  margin:0;font-family:var(--display);font-weight:500;
+  font-size:clamp(1.5rem,2.8vw,2.35rem);line-height:1.25;letter-spacing:-.02em;
 }
+.about-body{margin:1.75rem 0 0;font-size:1.05rem;line-height:1.6;color:var(--body);max-width:40rem}
+.about-origin{margin:1.25rem 0 0;font-size:.9rem;color:var(--muted)}
 
 /* ---------------------------------------------------------- footer */
 
-footer{
-  padding-block:clamp(2.5rem,5vw,3.5rem);
-  border-top:1px solid rgba(201,190,168,.14);
-  font-family:"Archivo",system-ui,sans-serif;
-  font-size:var(--step--1);
-  color:var(--cold);
-  display:flex;
-  flex-wrap:wrap;
-  gap:.6rem 2rem;
-  align-items:baseline;
+footer{padding:clamp(3rem,6vw,5rem) 0 2rem;border-top:2px solid var(--ink)}
+footer .label{margin-bottom:1rem}
+.big-mail{
+  display:inline-block;font-family:var(--display);font-weight:600;
+  font-size:clamp(2rem,5vw,4.5rem);line-height:1.05;letter-spacing:-.045em;
+  text-decoration-thickness:.06em;text-underline-offset:.12em;overflow-wrap:anywhere;
 }
-footer a{color:var(--paper-soft);text-decoration:none;border-bottom:1px solid rgba(201,190,168,.3);padding-bottom:1px}
-footer a:hover{color:var(--candle);border-bottom-color:var(--candle-dim)}
-.footer-end{margin-left:auto}
+.foot{
+  margin-top:clamp(2.5rem,5vw,4rem);
+  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem 2rem;
+  padding-top:1.25rem;border-top:1px solid var(--rule);font-size:.875rem;color:var(--muted);
+}
+.foot .nav{gap:.25rem 1.5rem;font-size:.875rem;font-weight:400}
+.foot .nav a{color:var(--dim)}
+
+/* ---------------------------------------------------------- narrow */
+
+@media (max-width:900px){
+  .feature,.split{grid-template-columns:minmax(0,1fr)}
+  .meta{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .next-strip{grid-template-columns:minmax(0,1fr);row-gap:1rem}
+}
+@media (max-width:560px){
+  .meta,.specs{grid-template-columns:minmax(0,1fr)}
+}
 </style>
 </head>
 <body>
+<div class="wrap">
 
-<header class="wrap">
-  <a class="mark" href="/">MIDDLE WATCH</a>
-</header>
+  <header class="top">
+    <a class="brand" href="#top" aria-label="Middle Watch, home">
+      <span class="mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+      <span class="brand-name">Middle Watch</span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a class="tap" href="#listen">Listen</a>
+      <a class="tap" href="#studio">About</a>
+      <a class="tap" href="mailto:hello@middlewatch.co">Contact</a>
+    </nav>
+  </header>
 
-<main>
+  <main>
 
-  <section class="wrap hero">
-    <h1 class="lede">Somewhere else, for a while.</h1>
-    <p class="blurb">Original short fiction, written and narrated here, and long-form ambience for the hours when you want a room to sit in rather than a story to follow.</p>
+  <section class="hero" id="top" aria-labelledby="hero-title">
+    <p class="label">Independent studio</p>
+    <h1 id="hero-title">Something for every quiet hour<span class="dot">.</span></h1>
+    <p class="hero-sub">Stories to listen to, with books and soundscapes on the way.</p>
 
-    <div class="watch">
-      <div class="band" id="band">
-        <div class="seg">
-          <span class="seg-name">First watch</span>
-        </div>
-        <div class="seg seg--middle">
-          <span class="seg-name">Middle watch</span>
-          <div class="bells" id="bells"></div>
-        </div>
-        <div class="seg">
-          <span class="seg-name">Morning watch</span>
-        </div>
-        <div class="now" id="now" style="left:0"></div>
+    <dl class="meta">
+      <div>
+        <dt>Listen now</dt>
+        <dd>Audio stories</dd>
       </div>
-      <div class="hours">
-        <span class="hour" style="left:0">8pm</span>
-        <span class="hour" style="left:33.333%">midnight</span>
-        <span class="hour" style="left:66.667%">4am</span>
-        <span class="hour" style="left:100%">8am</span>
+      <div>
+        <dt>Published on</dt>
+        <dd>YouTube</dd>
       </div>
-      <p class="watch-note" id="watchNote">The middle watch is the watch kept from midnight to four, when the ship is quiet and someone is awake anyway. Eight bells ends it.</p>
+      <div>
+        <dt>Contact</dt>
+        <dd><a class="tap" href="mailto:hello@middlewatch.co">hello@middlewatch.co</a></dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="listen" id="listen" aria-labelledby="audio-title">
+    <div class="feature">
+      <div class="player" aria-hidden="true">
+        <div class="player-head"><span>01</span><span>Voice</span></div>
+        <div class="wave">
+          <span class="bar played" style="height:16%;animation-delay:-0.00s"></span>
+          <span class="bar played" style="height:34%;animation-delay:-0.14s"></span>
+          <span class="bar played" style="height:35%;animation-delay:-0.27s"></span>
+          <span class="bar played" style="height:31%;animation-delay:-0.41s"></span>
+          <span class="bar played" style="height:9%;animation-delay:-0.55s"></span>
+          <span class="bar played" style="height:31%;animation-delay:-0.69s"></span>
+          <span class="bar played" style="height:24%;animation-delay:-0.82s"></span>
+          <span class="bar played" style="height:16%;animation-delay:-0.96s"></span>
+          <span class="bar played" style="height:23%;animation-delay:-1.10s"></span>
+          <span class="bar played" style="height:32%;animation-delay:-1.23s"></span>
+          <span class="bar played" style="height:23%;animation-delay:-1.37s"></span>
+          <span class="bar played" style="height:48%;animation-delay:-1.51s"></span>
+          <span class="bar played" style="height:65%;animation-delay:-1.64s"></span>
+          <span class="bar played" style="height:67%;animation-delay:-1.78s"></span>
+          <span class="bar played" style="height:25%;animation-delay:-1.92s"></span>
+          <span class="bar played" style="height:36%;animation-delay:-2.06s"></span>
+          <span class="bar played" style="height:45%;animation-delay:-2.19s"></span>
+          <span class="bar played" style="height:44%;animation-delay:-2.33s"></span>
+          <span class="bar played" style="height:27%;animation-delay:-2.47s"></span>
+          <span class="bar played" style="height:41%;animation-delay:-2.60s"></span>
+          <span class="bar played" style="height:18%;animation-delay:-2.74s"></span>
+          <span class="bar" style="height:39%;animation-delay:-2.88s"></span>
+          <span class="bar" style="height:83%;animation-delay:-3.01s"></span>
+          <span class="bar" style="height:89%;animation-delay:-3.15s"></span>
+          <span class="bar" style="height:47%;animation-delay:-3.29s"></span>
+          <span class="bar" style="height:20%;animation-delay:-3.43s"></span>
+          <span class="bar" style="height:59%;animation-delay:-3.56s"></span>
+          <span class="bar" style="height:61%;animation-delay:-0.10s"></span>
+          <span class="bar" style="height:19%;animation-delay:-0.24s"></span>
+          <span class="bar" style="height:30%;animation-delay:-0.37s"></span>
+          <span class="bar" style="height:35%;animation-delay:-0.51s"></span>
+          <span class="bar" style="height:23%;animation-delay:-0.65s"></span>
+          <span class="bar" style="height:75%;animation-delay:-0.78s"></span>
+          <span class="bar" style="height:82%;animation-delay:-0.92s"></span>
+          <span class="bar" style="height:66%;animation-delay:-1.06s"></span>
+          <span class="bar" style="height:34%;animation-delay:-1.19s"></span>
+          <span class="bar" style="height:53%;animation-delay:-1.33s"></span>
+          <span class="bar" style="height:56%;animation-delay:-1.47s"></span>
+          <span class="bar" style="height:36%;animation-delay:-1.61s"></span>
+          <span class="bar" style="height:19%;animation-delay:-1.74s"></span>
+          <span class="bar" style="height:37%;animation-delay:-1.88s"></span>
+          <span class="bar" style="height:18%;animation-delay:-2.02s"></span>
+          <span class="bar" style="height:45%;animation-delay:-2.15s"></span>
+          <span class="bar" style="height:57%;animation-delay:-2.29s"></span>
+          <span class="bar" style="height:64%;animation-delay:-2.43s"></span>
+          <span class="bar" style="height:35%;animation-delay:-2.57s"></span>
+          <span class="bar" style="height:28%;animation-delay:-2.70s"></span>
+          <span class="bar" style="height:36%;animation-delay:-2.84s"></span>
+          <span class="bar" style="height:38%;animation-delay:-2.98s"></span>
+          <span class="bar" style="height:19%;animation-delay:-3.11s"></span>
+          <span class="bar" style="height:21%;animation-delay:-3.25s"></span>
+          <span class="bar" style="height:13%;animation-delay:-3.39s"></span>
+          <span class="bar" style="height:14%;animation-delay:-3.52s"></span>
+          <span class="bar" style="height:27%;animation-delay:-0.06s"></span>
+          <span class="bar" style="height:36%;animation-delay:-0.20s"></span>
+          <span class="bar" style="height:21%;animation-delay:-0.33s"></span>
+        </div>
+        <div class="player-foot">
+          <span class="track"><span></span></span>
+          <span class="player-time">15–30 min</span>
+        </div>
+      </div>
+      <div>
+        <p class="label">Listen / Audio stories</p>
+        <h2 id="audio-title">For an evening in.</h2>
+        <p class="listen-desc">Short fiction, read aloud. Put one on for a long drive, the dishes or the last half hour before bed. Many are historically grounded with a Regency feel. Start anywhere: every story is complete on its own.</p>
+        <div class="channel">
+          <span class="soon">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.5" y="3" width="13" height="10" rx="2"></rect><path d="M6.5 6v4l3.5-2z" stroke-linejoin="round"></path></svg>
+            Coming soon to YouTube
+          </span>
+          <span class="handle">@middlewatchstories</span>
+        </div>
+        <dl class="specs">
+          <div>
+            <dt>Format</dt>
+            <dd>Narrated short fiction</dd>
+          </div>
+          <div>
+            <dt>Good for</dt>
+            <dd>Evenings, drives, winding down</dd>
+          </div>
+        </dl>
+      </div>
     </div>
   </section>
 
-  <section class="wrap channels">
-    <div class="channel channel--stories">
-      <p class="channel-kind">Watch with your attention on it</p>
-      <h2>Stories</h2>
-      <p class="channel-desc">Complete short stories, illustrated and read aloud. Twenty minutes or so. Nothing continued, nothing to catch up on.</p>
-      <p class="handle">@middlewatchstories</p>
-      <p class="soon">Coming soon to YouTube</p>
+  <section class="next" aria-labelledby="next-title">
+    <div class="next-strip">
+      <h2 class="label" id="next-title">Next</h2>
+      <p><strong>A first novella</strong>, on Kindle. For a quiet afternoon.</p>
+      <p><strong>Soundscapes</strong>, for falling asleep or settling in.</p>
+      <p><strong>Small games</strong>, for a ten-minute break.</p>
     </div>
-    <div class="channel channel--ambience">
-      <p class="channel-kind">Leave running in the background</p>
-      <h2>Ambience</h2>
-      <p class="channel-desc">Hours at a time in one place. A drawing room in the rain, a tavern after closing, a ship's corridor at low power.</p>
-      <p class="handle">@middlewatchambience</p>
-      <p class="soon">Coming soon to YouTube</p>
-    </div>
-    <p class="launch">Neither channel has anything on it yet. When the first story goes up, it will be at those two handles.</p>
   </section>
 
-</main>
+  <section class="about" id="studio" aria-labelledby="studio-title">
+    <div class="split">
+      <h2 class="label" id="studio-title">About the studio</h2>
+      <div>
+        <p class="about-lead">Middle Watch makes things for the quiet parts of the day. Right now that means stories to listen to.</p>
+        <p class="about-body">It's a small studio that makes stories, sound and games using modern tools, including AI, with a lot of human direction. To collaborate, license audio or just say hello, email is the best way in.</p>
+        <p class="about-origin">The name comes from the midnight-to-four watch at sea, the quiet shift.</p>
+      </div>
+    </div>
+  </section>
 
-<footer class="wrap">
-  <span>Middle Watch</span>
-  <a href="mailto:hello@middlewatch.co">hello@middlewatch.co</a>
-  <span class="footer-end">Written and produced independently.</span>
-</footer>
+  </main>
 
-<script>
-(function () {
-  // The band spans 20:00 to 08:00. Twelve hours, three watches, middle one lit.
-  var START = 20, SPAN = 12;
+  <footer>
+    <p class="label">Contact</p>
+    <a class="big-mail" href="mailto:hello@middlewatch.co">hello@middlewatch.co</a>
+    <div class="foot">
+      <span>Middle Watch, an independent studio. middlewatch.co</span>
+      <nav class="nav" aria-label="Footer">
+        <a class="tap" href="#listen">Listen</a>
+        <a class="tap" href="#studio">About</a>
+        <a class="tap" href="#top">Back to top</a>
+      </nav>
+    </div>
+  </footer>
 
-  // Ship's bells: one at 00:30, adding one every half hour, eight at 04:00.
-  var bells = document.getElementById('bells');
-  for (var i = 1; i <= 8; i++) {
-    var b = document.createElement('span');
-    b.className = 'bell' + (i === 8 ? ' bell--eight' : '');
-    b.style.left = (i / 8 * 100) + '%';
-    b.title = i + (i === 1 ? ' bell' : ' bells');
-    bells.appendChild(b);
-  }
-
-  var band = document.getElementById('band');
-  var marker = document.getElementById('now');
-  var note = document.getElementById('watchNote');
-
-  function place() {
-    var d = new Date();
-    var h = d.getHours() + d.getMinutes() / 60;
-    // Hours from 20:00, wrapping past midnight.
-    var offset = (h - START + 24) % 24;
-
-    if (offset > SPAN) {
-      // Daylight. The watch is not being kept, so say when it starts.
-      var until = 24 - offset + 4;
-      var hrs = Math.floor(until), mins = Math.round((until - hrs) * 60);
-      note.innerHTML = 'The middle watch is the watch kept from midnight to four, ' +
-        'when the ship is quiet and someone is awake anyway. Eight bells ends it. ' +
-        '<strong>It begins in ' + hrs + ' hours ' + mins + ' minutes.</strong>';
-      return;
-    }
-
-    marker.style.left = (offset / SPAN * 100) + '%';
-    requestAnimationFrame(function () { band.classList.add('ready'); });
-
-    if (offset >= 4 && offset < 8) {
-      // Bells are struck on the half hour: one at 00:30, eight at 04:00.
-      var struck = Math.floor((offset - 4) * 2);
-      note.innerHTML = 'The middle watch is being kept right now. ' + (struck === 0
-        ? '<strong>No bells yet.</strong> '
-        : '<strong>' + struck + (struck === 1 ? ' bell' : ' bells') + ' struck.</strong> ') +
-        'It runs to four, and eight bells ends it.';
-    } else if (offset < 4) {
-      note.innerHTML = 'The middle watch is the watch kept from midnight to four. ' +
-        '<strong>It begins in ' + Math.floor(4 - offset) + ' hours ' +
-        Math.round(((4 - offset) % 1) * 60) + ' minutes.</strong>';
-    } else {
-      note.innerHTML = 'The middle watch ended at four this morning. ' +
-        'It is the morning watch now, which is someone else\u2019s problem.';
-    }
-  }
-
-  place();
-  setInterval(place, 60000);
-
-})();
-</script>
-
+</div>
 </body>
 </html>

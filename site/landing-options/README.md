@@ -61,4 +61,4 @@ landing page into `site/index.html`: Swiss-style, vermilion accent, audio storie
 as the only full section, and one ruled "Next" strip (novella, soundscapes, games).
 F′ and the earlier rounds stay here for reference only.
 
-`site/index.html` hasn't been rebuilt from E′ yet; that is a separate change.
+`site/index.html` is now built from E′ as a static page (no `support.js`). The YouTube button is a "Coming soon" badge with `@middlewatchstories` until the channel is live, and the player reads "15–30 min" (the two story lengths).
