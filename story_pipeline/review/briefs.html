@@ -190,7 +190,7 @@ function show() {
         <label class="small">Title<input type="text" id="sTitle" value="${esc(P.title)}"></label>
         <label class="small">File name<input type="text" id="sName" value="${esc(from ? from.slug : "")}" placeholder="default: from the title"></label>
       </div>
-      <p class="small muted">Saved to ${esc(OPT.briefs_dir || "audio-briefs")}/&lt;name&gt;.md. Genre, Length and Series Bible are the settings <span class="mono">new --brief</span> reads.</p>`;
+      <p class="small muted">Saved to ${esc(OPT.audio_briefs_dir || "audio-briefs")}/&lt;name&gt;.md. Genre, Length and Series Bible are the settings <span class="mono">new --brief</span> reads.</p>`;
 
   const fields = P.fields.map((f, i) => {
     const from = f.found_as && f.found_as !== f.heading ? `<span class="chip from">from ## ${esc(f.found_as)}</span>`

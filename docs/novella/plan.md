@@ -326,7 +326,7 @@ and `brief_api.py`, a plugin like `/novellas`.
 5. **Save.** Nothing is written until you press Save.
    - **Novella:** created with `Bundle.create`, with the brief as `brief.md`.
      The page links to it on `/novellas`.
-   - **Audio story:** written to `audio-briefs/<name>.md` (`briefs_dir`), never
+   - **Audio story:** written to `audio-briefs/<name>.md` (`audio_briefs_dir`), never
      under `stories/`. The page shows the `new --brief` command. **Run the ideator**
      is the page's one paid action: it is armed ("Confirm — paid call") and
      runs as a job (`brief-<name>`).
@@ -371,9 +371,9 @@ the code is `novella_pipeline/brief_file.py`.
 - **Folders.**
   - `briefs/`: committed briefs only. A PR is the only writer. The server reads
     it and `mw-commit-stories` leaves it alone.
-  - `audio-briefs/`: audio briefs saved from the page (`briefs_dir`, which was
-    `briefs/` in #24). `mw-commit-stories` commits it, beside `stories/` and
-    `novellas/`.
+  - `audio-briefs/`: audio briefs saved from the page (`audio_briefs_dir`;
+    named `briefs_dir` until #37, and pointed at `briefs/` in #24).
+    `mw-commit-stories` commits it, beside `stories/` and `novellas/`.
 - **Format.** `briefs/<slug>.md`: a YAML header (`form`, `created`; `length`
   for a novella; optional `bible` for a novella and `source`), then the brief
   in `brief_parse.render`'s shape. Empty sections are allowed. The parser reads
