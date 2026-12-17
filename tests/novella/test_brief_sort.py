@@ -162,16 +162,17 @@ def test_sort_records_spend_and_vets(repo_root, cfg, fake_llm):
     assert out["spend"] == {"anthropic_input_tokens": 1000, "anthropic_output_tokens": 500}
     rows = costs(repo_root)
     assert {r["stage"] for r in rows} == {"brief_sort"} and len(rows) == 2
-    assert {(r["pipeline"], r["story_slug"], r["story_title"]) for r in rows} == \
-        {("story", "the-ferryman", "The Ferryman")}
+    assert {(r["pipeline"], r["story_slug"], r["story_title"], r["notes"]) for r in rows} == \
+        {("brief", "the-ferryman", "The Ferryman", "audio brief")}
     assert all(float(r["cost_usd"]) > 0 for r in rows)
 
 
-def test_novella_sort_is_a_novella_row(repo_root, cfg, fake_llm):
+def test_novella_sort_is_a_brief_row(repo_root, cfg, fake_llm):
     fake_llm.replies.append(json.dumps({"suggestions": []}))
     brief_sort.sort(cfg, request(form="novella", title="Lanternfold",
                                  unplaced=[{"heading": "Cast", "text": "Odile, glassblower."}]))
-    assert {(r["pipeline"], r["story_slug"]) for r in costs(repo_root)} == {("novella", "lanternfold")}
+    assert {(r["pipeline"], r["story_slug"], r["notes"]) for r in costs(repo_root)} == \
+        {("brief", "lanternfold", "novella brief")}
 
 
 def test_cli_job_writes_the_suggestions(repo_root, fake_llm, tmp_path, capsys):

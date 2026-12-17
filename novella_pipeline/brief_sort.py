@@ -15,9 +15,9 @@ review server:
 
 Spend: a brief is not a bundle yet, so there is no manifest to count tokens
 in. The call is recorded with `spend.record_llm` against `BriefSpend`, whose
-ledger row carries the pipeline the brief is for (novella -> "novella", audio
--> "story"), the slug the book or story will get, and the title, with stage
-"brief_sort". The token counts also go into the suggestions file.
+ledger rows are kept apart from story and novella spend: pipeline "brief",
+stage "brief_sort", the slug and title the book or story will get, and the
+form in the notes. The token counts also go into the suggestions file.
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ from story_pipeline.bundle import slugify
 from . import brief_parse
 
 STAGE = "brief_sort"
-PIPELINE_OF = {"novella": "novella", "audio": "story"}
+PIPELINE = "brief"          # ledger.PIPELINES: brief spend, kept apart
 
 SYSTEM = """You sort the text of a story brief into the sections of a template.
 
@@ -204,7 +204,7 @@ class BriefSpend:
 
     def ledger_story(self) -> dict[str, Any]:
         r = self.req
-        return {"pipeline": PIPELINE_OF[r["form"]], "slug": r["slug"], "title": r["title"],
+        return {"pipeline": PIPELINE, "slug": r["slug"], "title": r["title"],
                 "series": r.get("series", ""), "genre": r.get("genre", ""), "flavor": "",
                 "arc_slug": "", "volume": "", "episode": ""}
 

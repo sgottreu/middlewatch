@@ -353,11 +353,12 @@ unplaced text goes. The code is `novella_pipeline/brief_sort.py`.
   free) vets the piece again, adds it after whatever the section holds (never
   replacing it), and takes it off its unplaced block. Pieces left unaccepted
   stay unplaced.
-- **Spend.** Recorded with `spend.record_llm` against `BriefSpend`, because a
-  brief has no manifest yet. The ledger row has stage `brief_sort`, the pipeline
-  the brief is for (`novella`, or `story` for audio), and the slug and title the
-  book or story will get. `PIPELINES` is unchanged. Token counts also go into
-  the suggestions file.
+- **Spend.** Kept apart from story and novella spend, as Scott chose: a
+  `brief` pipeline in `ledger.PIPELINES`. Recorded with `spend.record_llm`
+  against `BriefSpend`, because a brief has no manifest yet: stage
+  `brief_sort`, the slug and title the book or story will get, and the form in
+  the notes ("novella brief" / "audio brief"). Token counts also go into the
+  suggestions file.
 
 ## Briefs from voice (issue #26, 2026-12-17)
 
