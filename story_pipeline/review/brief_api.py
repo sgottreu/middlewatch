@@ -1,5 +1,6 @@
 """The Briefs page: paste a story brief, sort it into the novella or audio-story
-template, fill in what is missing, and save it where its pipeline reads it.
+template, fill in what is missing, and save it where its pipeline reads it. Or
+import a committed brief from `briefs/` into the same form.
 
 A plugin of the review server (see server.PLUGIN_MODULES). It must not import
 server — that module is still loading when this one is imported.
@@ -10,8 +11,14 @@ an audio story) call no model, and nothing is written until a save:
 
 - a novella is created with the novella pipeline's `Bundle.create` (title,
   series, genre, bible, length), and the brief becomes its `brief.md`;
-- an audio brief is written to `briefs/<name>.md` (`briefs_dir` in config), a
-  file `python3 -m story_pipeline.cli new --brief` reads.
+- an audio brief is written to `audio-briefs/<name>.md` (`briefs_dir` in
+  config), a file `python3 -m story_pipeline.cli new --brief` reads.
+
+Committed briefs (`briefs/<slug>.md`, `committed_briefs_dir`; the format is in
+novella_pipeline.brief_file) are read-only here: listing and importing one
+writes nothing, and saving it writes to the two places above, never to
+`briefs/`. A committed novella brief counts as imported once a bundle with its
+slug exists; an audio one once `audio-briefs/<slug>.md` does.
 
 The one paid action is running the ideator on a saved audio brief. It runs as a
 detached job through `runner.start_command(key="brief-<name>", ...)`, like the
@@ -26,12 +33,13 @@ import tempfile
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-from novella_pipeline import brief_parse
+from novella_pipeline import brief_file, brief_parse
 from novella_pipeline import check as ncheck
 from novella_pipeline import lengths as nlengths
 from novella_pipeline.brief_text import asked_lengths, genre_of
 from novella_pipeline.bundle import BRIEF_SECTIONS as NOVELLA_SECTIONS
 from novella_pipeline.bundle import Bundle as NovellaBundle
+from novella_pipeline.bundle import NovellaError, find_bundle
 
 from . import runner
 from .. import bibles, genres
@@ -53,7 +61,11 @@ def release(cfg: dict, meta: dict) -> None:
 
 
 def _briefs_dir(cfg: dict) -> Path:
-    return Path(cfg.get("briefs_dir") or "briefs")    # config.DEFAULTS: briefs
+    return Path(cfg.get("briefs_dir") or "audio-briefs")   # config.DEFAULTS
+
+
+def _committed_dir(cfg: dict) -> Path:
+    return Path(cfg.get("committed_briefs_dir") or "briefs")
 
 
 def _bibles_dir(cfg: dict) -> str:
@@ -61,7 +73,7 @@ def _bibles_dir(cfg: dict) -> str:
 
 
 def _brief_path(cfg: dict, name: str) -> Path:
-    """briefs/<name>.md, with the name confined to a plain slug."""
+    """audio-briefs/<name>.md, with the name confined to a plain slug."""
     if not _NAME.fullmatch(name or ""):
         raise ValueError(f"not a brief name: {name!r} (lowercase letters, digits and -)")
     return _briefs_dir(cfg) / f"{name}.md"
@@ -83,6 +95,7 @@ def options(cfg: dict) -> dict:
         "audio_lengths": sorted(AUDIO_LENGTHS),
         "saved": sorted(p.stem for p in d.glob("*.md")) if d.is_dir() else [],
         "briefs_dir": str(d),
+        "committed_dir": str(_committed_dir(cfg)),
     }
 
 
@@ -106,7 +119,13 @@ def parse(cfg: dict, body: dict) -> dict:
     if not text.strip():
         raise ValueError("Paste a brief first.")
     form = body.get("form") or None
-    r = brief_parse.parse_pasted(text, body.get("section") or None, form)
+    return _response(cfg, brief_parse.parse_pasted(text, body.get("section") or None, form))
+
+
+def _response(cfg: dict, r: brief_parse.Parsed, settings: dict | None = None) -> dict:
+    """A parse result as the page's form: fields, settings and findings.
+    `settings` (from a committed brief's header) override what is read off
+    the text."""
     out = {"form": r.form, "guessed": r.guessed, "verdict": r.verdict, "clues": r.clues,
            "title": r.title, "intro": r.intro,
            "unplaced": [{"heading": h, "text": t} for h, t in r.unplaced]}
@@ -119,6 +138,7 @@ def parse(cfg: dict, body: dict) -> dict:
         out["settings"] = {"length": _novella_length(whole) or nlengths.DEFAULT_LENGTH,
                            "genre": genre_of(r.sections.get("Genre", "")),
                            "bible": "", "series": ""}
+        out["settings"].update(settings or {})
     out["check"] = check(cfg, {**_draft_of(out), "form": r.form,
                                **out.get("settings", {})})
     return out
@@ -227,6 +247,58 @@ def check(cfg: dict, body: dict) -> dict:
 
 
 # --------------------------------------------------------------------------- #
+# Committed briefs (briefs/): read-only
+# --------------------------------------------------------------------------- #
+
+
+def _imported(cfg: dict, b: brief_file.CommittedBrief) -> bool:
+    if b.form == "novella":
+        try:
+            find_bundle(cfg.get("novellas_dir") or "novellas", b.slug)
+            return True
+        except (NovellaError, FileNotFoundError):
+            return False
+    if b.form == "audio":
+        return (_briefs_dir(cfg) / f"{b.slug}.md").is_file()
+    return False
+
+
+def committed(cfg: dict) -> dict:
+    """The briefs in briefs/, newest first, each with whether it is imported."""
+    out = []
+    for b in brief_file.committed(_committed_dir(cfg)):
+        out.append({"slug": b.slug, "title": b.title, "form": b.form,
+                    "length": b.length, "bible": b.bible, "created": b.created,
+                    "problems": b.problems, "imported": _imported(cfg, b)})
+    out.sort(key=lambda e: (e["created"], e["slug"]), reverse=True)
+    return {"dir": str(_committed_dir(cfg)), "briefs": out}
+
+
+def import_brief(cfg: dict, body: dict) -> dict:
+    """A committed brief opened in the form, under the form its header names.
+    Reads only; saving it is the page's ordinary save."""
+    slug = str(body.get("slug") or "")
+    if not brief_file.SLUG.fullmatch(slug):
+        raise ValueError(f"not a brief slug: {slug!r}")
+    path = _committed_dir(cfg) / f"{slug}.md"
+    if not path.is_file():
+        raise FileNotFoundError(f"no committed brief {path}")
+    b = brief_file.read(path)
+    if not b.ok:
+        raise ValueError(f"{path} is not in the committed format: " + "; ".join(b.problems))
+    settings = {"length": b.length, "bible": b.bible} if b.form == "novella" else None
+    if settings and b.bible:
+        try:
+            settings["series"] = bibles.load(b.bible, _bibles_dir(cfg)).series
+        except (ValueError, FileNotFoundError):
+            pass                         # check reports the unknown bible
+    out = _response(cfg, b.parse(), settings)
+    out["imported_from"] = {"slug": slug, "path": str(path), "created": b.created,
+                            "imported": _imported(cfg, b)}
+    return out
+
+
+# --------------------------------------------------------------------------- #
 # Writes
 # --------------------------------------------------------------------------- #
 
@@ -327,6 +399,8 @@ def handle_get(handler, cfg: dict, path: str) -> bool:
         return True
     if path == "/api/brief":
         return _answer(handler, lambda: options(cfg))
+    if path == "/api/brief/committed":
+        return _answer(handler, lambda: committed(cfg))
     m = _JOB.match(path)
     if not m or m["what"] not in ("job", "log"):
         return False
@@ -339,7 +413,7 @@ def handle_get(handler, cfg: dict, path: str) -> bool:
 
 def handle_post(handler, cfg: dict, path: str, body: dict) -> bool:
     routes = {"/api/brief/parse": parse, "/api/brief/check": check,
-              "/api/brief/save": save}
+              "/api/brief/save": save, "/api/brief/import": import_brief}
     if path in routes:
         return _answer(handler, lambda: routes[path](cfg, body))
     m = _JOB.match(path)

@@ -12,6 +12,8 @@
     python3 -m novella_pipeline.cli check <bundle>                            # free
     python3 -m novella_pipeline.cli check <brief.md> [--section S] [--bible NAME] [--length L]
     python3 -m novella_pipeline.cli parse-brief <brief.md> [--section S] [--form novella|audio] [--render|--json]  # free
+    python3 -m novella_pipeline.cli parse-brief --check briefs/<slug>.md        # free: a committed brief's format
+    python3 -m novella_pipeline.cli parse-brief --voice-template novella|audio  # free
 
 <bundle> is a path (novellas/<series>/<slug>) or a bare slug. outline, draft and review
 stream the model's text to stdout as it arrives, which is what the review
@@ -29,7 +31,7 @@ from pathlib import Path
 from story_pipeline import bibles
 from story_pipeline import config as cfgmod
 
-from . import brief_parse
+from . import brief_file, brief_parse
 from . import check as checkmod
 from . import expand as expandmod
 from . import outliner, stages
@@ -206,6 +208,23 @@ def cmd_check(args, cfg) -> None:
 
 
 def cmd_parse_brief(args, cfg) -> None:
+    if args.voice_template:
+        if args.file:
+            raise ValueError("--voice-template takes no brief file")
+        print(brief_file.voice_template(args.voice_template,
+                                        cfg.get("bibles_dir") or "bibles"), end="")
+        return
+    if not args.file:
+        raise ValueError("give a brief file (or --voice-template novella|audio)")
+    if args.check:
+        if args.section or args.form:
+            raise ValueError("--check reads a committed brief whole: its header "
+                             "names the form")
+        ok, report = brief_file.check_report(args.file, cfg)
+        print(report, end="")
+        if not ok:
+            raise SystemExit(1)
+        return
     r = brief_parse.parse_file(args.file, args.section, args.form)
     if args.json:
         print(json.dumps(r.to_dict(), indent=2))
@@ -300,7 +319,7 @@ def main(argv=None):
 
     s = sub.add_parser("parse-brief", help="guess novella or audio story and sort a brief "
                                            "into its template; free")
-    s.add_argument("file", help="a Markdown brief, in any shape")
+    s.add_argument("file", nargs="?", help="a Markdown brief, in any shape")
     s.add_argument("--section", help="the heading of one book in the file")
     s.add_argument("--form", choices=brief_parse.FORMS,
                    help="use this template rather than guessing")
@@ -308,6 +327,12 @@ def main(argv=None):
     out.add_argument("--render", action="store_true",
                      help="print the brief in the template's own shape")
     out.add_argument("--json", action="store_true", help="print the whole result as JSON")
+    out.add_argument("--check", action="store_true",
+                     help="check a committed brief (briefs/<slug>.md) is in the format: "
+                          "exits 1 if its header is wrong; lists its empty sections")
+    out.add_argument("--voice-template", choices=brief_parse.FORMS, metavar="FORM",
+                     help="print the template for a voice session to fill in, "
+                          "novella or audio")
     s.set_defaults(fn=cmd_parse_brief)
 
     args = p.parse_args(argv)

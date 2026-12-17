@@ -324,10 +324,45 @@ and `brief_api.py`, a plugin like `/novellas`.
 5. **Save.** Nothing is written until you press Save.
    - **Novella:** created with `Bundle.create`, with the brief as `brief.md`.
      The page links to it on `/novellas`.
-   - **Audio story:** written to `briefs/<name>.md` (`briefs_dir`), never under
-     `stories/`. The page shows the `new --brief` command. **Run the ideator**
+   - **Audio story:** written to `audio-briefs/<name>.md` (`briefs_dir`), never
+     under `stories/`. The page shows the `new --brief` command. **Run the ideator**
      is the page's one paid action: it is armed ("Confirm — paid call") and
      runs as a job (`brief-<name>`).
+
+## Briefs from voice (issue #26, 2026-12-17)
+
+Briefs filled in by voice are committed through a PR, one per file, and the
+Briefs page imports them. `briefs/README.md` is the reference for the format;
+the code is `novella_pipeline/brief_file.py`.
+
+- **Folders.**
+  - `briefs/`: committed briefs only. A PR is the only writer. The server reads
+    it and `mw-commit-stories` leaves it alone.
+  - `audio-briefs/`: audio briefs saved from the page (`briefs_dir`, which was
+    `briefs/` in #24). `mw-commit-stories` commits it, beside `stories/` and
+    `novellas/`.
+- **Format.** `briefs/<slug>.md`: a YAML header (`form`, `created`; `length`
+  for a novella; optional `bible` for a novella and `source`), then the brief
+  in `brief_parse.render`'s shape. Empty sections are allowed. The parser reads
+  `form` from the header instead of guessing, in `parse-brief` and on the page,
+  pasted or imported.
+- **Commands** (free):
+  - `parse-brief --voice-template novella|audio` prints the template as plain
+    text for a voice session: no tables, comments or Markdown marks; one section
+    at a time, each guidance note as the thing to ask about; the installed
+    genres, lengths and bibles; and the committed format to write at the end.
+    It is built from the same section lists as the parser, and the tests check
+    its closing skeleton passes `--check`.
+  - `parse-brief --check FILE` exits 1 on a bad file name or header and lists
+    the empty sections. For a novella it adds `check`'s findings, which don't
+    fail it.
+- **Page.** A Committed briefs list (title, form, length, date, imported) with
+  Import, which opens the brief in the same form, under the header's form, length
+  and bible. Imported means a novella bundle with the slug exists, or
+  `audio-briefs/<slug>.md` does. Saving an imported novella passes the slug,
+  so the bundle gets it.
+- **The skill** that commits a brief (outside this repo) writes the file, runs
+  `--check`, and on a pass commits on a branch and opens a PR.
 
 ## Book length (issue #14, 2026-12-16)
 

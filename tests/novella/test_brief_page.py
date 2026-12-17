@@ -81,7 +81,7 @@ def no_paid(fake_llm, started):
 def nothing_written(repo_root):
     assert not list((repo_root / "novellas").glob("*/*/manifest.json")) \
         if (repo_root / "novellas").exists() else True
-    assert not (repo_root / "briefs").exists()
+    assert not (repo_root / "audio-briefs").exists()
 
 
 def fields_of(parsed: dict) -> dict:
@@ -124,7 +124,7 @@ def test_every_api_url_on_the_page_is_a_route(client, no_paid):
     assert len(urls) >= 7
     for url in urls:
         real = url.replace("${saved}", "nope")
-        post = any(real.endswith(x) for x in ("/parse", "/check", "/save", "/run", "/cancel"))
+        post = any(real.endswith(x) for x in ("/parse", "/check", "/save", "/import", "/run", "/cancel"))
         r = client.post(real, {}) if post else client.get(real)
         assert not (r.status == 404 and r.json == {"error": "not found"}), url
         assert r.status != 500, (url, r.text)
@@ -303,9 +303,9 @@ def test_save_audio_writes_a_brief_new_reads(client, repo_root, monkeypatch, cap
     body["fields"]["Setting"] = "A river crossing in November."
     r = client.post("/api/brief/save", body).json
     assert r["form"] == "audio" and r["name"] == "the-ferryman"
-    path = repo_root / "briefs" / "the-ferryman.md"
-    assert r["path"] == "briefs/the-ferryman.md"
-    assert r["command"] == "python3 -m story_pipeline.cli new --brief briefs/the-ferryman.md"
+    path = repo_root / "audio-briefs" / "the-ferryman.md"
+    assert r["path"] == "audio-briefs/the-ferryman.md"
+    assert r["command"] == "python3 -m story_pipeline.cli new --brief audio-briefs/the-ferryman.md"
     flags, notes = audio_brief.read(path)
     assert flags == ["--genre", "regency", "--subgenre", "slice_of_life", "--length", "30"]
     assert "A river crossing in November." in notes and "### Music cues" in notes
@@ -326,9 +326,9 @@ def test_save_audio_will_not_overwrite_unasked(client, repo_root, no_paid):
     body["fields"]["Tone"] = "Changed."
     r = client.post("/api/brief/save", body)
     assert r.status == 400 and "already exists" in r.json["error"]
-    assert "Changed." not in (repo_root / "briefs" / "ferry.md").read_text()
+    assert "Changed." not in (repo_root / "audio-briefs" / "ferry.md").read_text()
     assert client.post("/api/brief/save", {**body, "overwrite": True}).status == 200
-    assert "Changed." in (repo_root / "briefs" / "ferry.md").read_text()
+    assert "Changed." in (repo_root / "audio-briefs" / "ferry.md").read_text()
 
 
 @pytest.mark.parametrize("name", ["../ferry", "Ferry", "a/b", ".hidden", "x" * 90])
@@ -356,14 +356,14 @@ def test_run_ideator_starts_a_job(client, repo_root, fake_llm, started):
     [j] = started
     assert j["key"] == "brief-ferry" and j["stage"] == "ideate"
     assert j["argv"][1:3] == ["-m", "story_pipeline.cli"]
-    assert j["argv"][-3:] == ["new", "--brief", "briefs/ferry.md"]
+    assert j["argv"][-3:] == ["new", "--brief", "audio-briefs/ferry.md"]
     assert j["extra"]["pipeline"] == "brief"
     assert fake_llm.calls == []                         # the job, not the server, pays
 
 
 def test_run_ideator_refused_free(client, repo_root, no_paid):
-    (repo_root / "briefs").mkdir()
-    (repo_root / "briefs" / "bad.md").write_text("# Bad\n\n## Genre\n\nnonsense\n")
+    (repo_root / "audio-briefs").mkdir()
+    (repo_root / "audio-briefs" / "bad.md").write_text("# Bad\n\n## Genre\n\nnonsense\n")
     r = client.post("/api/brief/saved/bad/run", {})
     assert r.status == 400 and "Fix the brief first: Genre: argument --genre" in r.json["error"]
     assert client.post("/api/brief/saved/missing/run", {}).status == 404
@@ -388,7 +388,7 @@ def test_intro_typed_on_the_page_reaches_new_briefs_notes(client, repo_root, mon
     body = edit(d, name="lantern")
     body["intro"] += "\nNo dragons."                       # edited on the page
     assert client.post("/api/brief/save", body).status == 200
-    path = repo_root / "briefs" / "lantern.md"
+    path = repo_root / "audio-briefs" / "lantern.md"
     seen = {}
     monkeypatch.setattr(story_cli.text, "ideate", lambda cfg, sd, g, s, n, b, length_min=None: (
         seen.update(notes=n), (_ for _ in ()).throw(RuntimeError("stop")))[1])
@@ -396,3 +396,144 @@ def test_intro_typed_on_the_page_reaches_new_briefs_notes(client, repo_root, mon
         story_cli.main(["new", "--brief", str(path)])
     assert seen["notes"].startswith("A lamplighter's last winter, told in one night.\nNo dragons.")
     assert "### Premise\n\nA lamplighter." in seen["notes"]
+
+
+# ------------------------------------------------------------------ committed briefs (briefs/)
+
+COMMITTED_NOVELLA = """---
+form: novella
+length: short-novel
+bible: {bible}
+created: 2026-12-10
+source: voice chat
+---
+# Lanternfold: Story Brief
+
+## Premise
+
+A glassblower restores a town's broken lanterns over one autumn.
+
+## Genre
+
+## Setting
+
+A hill town of kilns.
+
+## The lantern list
+
+- the chapel lantern
+"""
+
+# A paste-and-guess would call this a novella ("novel"); the header says audio.
+COMMITTED_AUDIO = """---
+form: audio
+created: 2026-12-12
+---
+# The Ferryman: Story Brief
+
+Told like a novel, but short.
+
+## Genre
+
+regency / slice_of_life
+
+## Length
+
+30
+
+## Premise
+
+A ferryman carries the same passenger across every evening for a week.
+"""
+
+
+@pytest.fixture
+def committed(repo_root, bible):
+    d = repo_root / "briefs"
+    d.mkdir()
+    (d / "README.md").write_text("# Committed briefs\n\n## The format\n")
+    (d / "lanternfold.md").write_text(COMMITTED_NOVELLA.format(bible=bible))
+    (d / "the-ferryman.md").write_text(COMMITTED_AUDIO)
+    (d / "no-header.md").write_text("# Loose\n\n## Premise\n\nx\n")
+    before = {p.name: p.read_bytes() for p in d.iterdir()}
+    yield d
+    assert {p.name: p.read_bytes() for p in d.iterdir()} == before, "briefs/ was changed"
+
+
+def test_committed_lists_briefs_without_readme(client, committed, no_paid):
+    r = client.get("/api/brief/committed").json
+    assert r["dir"] == "briefs"
+    by = {b["slug"]: b for b in r["briefs"]}
+    assert set(by) == {"lanternfold", "the-ferryman", "no-header"}
+    n, a = by["lanternfold"], by["the-ferryman"]
+    assert (n["title"], n["form"], n["length"], n["created"]) == \
+        ("Lanternfold", "novella", "short-novel", "2026-12-10")
+    assert (a["title"], a["form"], a["length"], a["created"]) == \
+        ("The Ferryman", "audio", "", "2026-12-12")
+    assert not n["imported"] and not a["imported"] and not n["problems"]
+    assert "no header" in by["no-header"]["problems"][0]
+    assert [b["slug"] for b in r["briefs"]][:2] == ["the-ferryman", "lanternfold"]  # newest first
+
+
+def test_committed_does_not_list_audio_briefs(client, committed, repo_root, no_paid):
+    (repo_root / "audio-briefs").mkdir()
+    (repo_root / "audio-briefs" / "lamp.md").write_text(audio_brief.brief_md("Lamp"))
+    slugs = [b["slug"] for b in client.get("/api/brief/committed").json["briefs"]]
+    assert "lamp" not in slugs
+
+
+def test_committed_empty_when_no_folder(client, no_paid):
+    assert client.get("/api/brief/committed").json["briefs"] == []
+
+
+def test_import_novella_uses_the_header(client, committed, bible, no_paid):
+    d = client.post("/api/brief/import", {"slug": "lanternfold"}).json
+    assert d["form"] == "novella" and d["guessed"] is False
+    assert d["settings"]["length"] == "short-novel" and d["settings"]["bible"] == bible
+    assert d["settings"]["series"] == "Glass Roads"
+    assert d["imported_from"] == {"slug": "lanternfold", "path": "briefs/lanternfold.md",
+                                  "created": "2026-12-10", "imported": False}
+    f = fields_of(d)
+    assert f["Setting"] == "A hill town of kilns." and f["Genre"] == "" and f["Tone"] == ""
+    assert [u["heading"] for u in d["unplaced"]] == ["The lantern list"]
+    assert d["check"]["form"] == "novella" and d["check"]["errors"]  # empty sections found
+    assert "brief: ## Genre is empty" in " ".join(
+        f"{x['where']}: {x['message']}" for x in d["check"]["writer"])
+
+
+def test_import_audio_is_not_guessed(client, committed, no_paid):
+    d = client.post("/api/brief/import", {"slug": "the-ferryman"}).json
+    assert d["form"] == "audio" and d["guessed"] is False
+    assert d["intro"] == "Told like a novel, but short."
+    assert fields_of(d)["Length"] == "30" and "settings" not in d
+    assert {x["where"] for x in d["check"]["findings"] if x["message"].startswith("empty")} \
+        >= {"Setting", "Tone", "Main Characters"}
+
+
+def test_import_then_save_marks_it_imported(client, committed, repo_root, no_paid):
+    d = client.post("/api/brief/import", {"slug": "the-ferryman"}).json
+    r = client.post("/api/brief/save", edit(d, name="the-ferryman")).json
+    assert r["path"] == "audio-briefs/the-ferryman.md"
+    n = client.post("/api/brief/import", {"slug": "lanternfold"}).json
+    body = edit(n, **n["settings"], slug=n["imported_from"]["slug"])
+    assert client.post("/api/brief/save", body).json["slug"] == "lanternfold"
+    by = {b["slug"]: b for b in client.get("/api/brief/committed").json["briefs"]}
+    assert by["the-ferryman"]["imported"] and by["lanternfold"]["imported"]
+    assert client.post("/api/brief/import", {"slug": "lanternfold"}).json["imported_from"]["imported"]
+
+
+@pytest.mark.parametrize("slug,status", [("no-header", 400), ("missing", 404), ("../x", 400),
+                                         ("README", 400), ("", 400)])
+def test_import_refuses(client, committed, no_paid, slug, status):
+    r = client.post("/api/brief/import", {"slug": slug})
+    assert r.status == status, r.json
+
+
+def test_pasting_a_committed_brief_uses_its_header(client, no_paid):
+    d = client.post("/api/brief/parse", {"text": COMMITTED_AUDIO}).json
+    assert d["form"] == "audio" and d["guessed"] is False and "form:" not in d["intro"]
+
+
+def test_page_lists_and_imports(no_paid):
+    t = PAGE.read_text()
+    assert "/api/brief/committed" in t and "/api/brief/import" in t and "Import again" in t

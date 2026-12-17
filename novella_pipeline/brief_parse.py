@@ -194,11 +194,23 @@ def parse(text: str, form: str | None = None, title: str = "") -> Parsed:
                   derived=derived, unplaced=unplaced)
 
 
+def _headed(text: str, form: str | None) -> tuple[str, str | None]:
+    """A committed brief (`briefs/`, see brief_file) names its form in a
+    frontmatter header: use that rather than guessing, and drop the header.
+    A form asked for still wins."""
+    from .brief_file import split_header
+    header, body, _ = split_header(text)
+    if header is None:
+        return text, form
+    named = header.get("form")
+    return body, form or (named if named in FORMS else None)
+
+
 def parse_file(path: str | Path, section_name: str | None = None,
                form: str | None = None) -> Parsed:
     """`parse` on a file, or on one book's section of it (`--section`)."""
     p = Path(path)
-    text = p.read_text()
+    text, form = _headed(p.read_text(), form)
     heading = ""
     if section_name:
         heading, text = extract_section(text, section_name, p)
@@ -235,7 +247,7 @@ def parse_pasted(text: str, section_name: str | None = None,
     """`parse` on text pasted into the brief page: one book's section of it
     when `section_name` is given (as `check --section`), and a single wrapping
     heading taken as the title."""
-    text = (text or "").replace("\r\n", "\n")
+    text, form = _headed((text or "").replace("\r\n", "\n"), form)
     heading = ""
     if (section_name or "").strip():
         heading, text = extract_section(text, section_name, Path("the pasted text"))

@@ -110,8 +110,8 @@ To start from a written brief instead of flags, write a blank one, fill it in,
 and pass it to `new`:
 
 ```bash
-python3 -m story_pipeline.cli brief new briefs/lamplighter.md
-python3 -m story_pipeline.cli new --brief briefs/lamplighter.md
+python3 -m story_pipeline.cli brief new audio-briefs/lamplighter.md
+python3 -m story_pipeline.cli new --brief audio-briefs/lamplighter.md
 ```
 
 The brief's Genre, Length and Series Bible sections act as `--genre` /

@@ -47,6 +47,12 @@
               background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:8px 10px;
               max-height:50vh; overflow:auto; color:var(--dim); margin:4px 0; }
   details > summary { cursor:pointer; color:var(--dim); font-size:13px; margin:6px 0; }
+  .committed { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center;
+               border-top:1px solid var(--line); padding:8px 0; font-size:14px; }
+  .committed .grow { flex:1 1 220px; }
+  .committed .mono { overflow-wrap:anywhere; }
+  .chip.done { color:var(--ok); border-color:rgba(126,160,90,.5); }
+  .chip.bad { color:var(--danger); border-color:var(--danger); }
   .unplaced { border:1px dashed var(--line); border-radius:8px; padding:8px 10px; margin:0 0 10px; }
   @media (max-width: 760px) {
     .two { grid-template-columns:minmax(0, 1fr); }
@@ -60,6 +66,11 @@
   <nav id="pages"></nav>
 </header>
 <main>
+  <section class="panel">
+    <h2>Committed briefs</h2>
+    <p class="small muted">Briefs filled in by voice and committed through a PR. Import opens one below, under the form its header names. Importing reads the file; nothing in this folder is changed.</p>
+    <div id="committedBox"><p class="small muted">Loading…</p></div>
+  </section>
   <section class="panel">
     <h2>Paste a brief</h2>
     <p class="small muted">Any shape: a notes file, one book's section of one, or a brief written from a template. Free: parsing and checking call no model, and nothing is saved until you press Save.</p>
@@ -99,6 +110,40 @@ const options = (list, pick, blank) => (blank ? `<option value="">${esc(blank)}<
 
 // --------------------------------------------------------------- parse
 
+// --------------------------------------------------------------- committed briefs
+
+async function loadCommitted() {
+  try { showCommitted(await api(`/api/brief/committed`)); }
+  catch (e) { $("committedBox").innerHTML = `<p class="small muted">${esc(e.message)}</p>`; }
+}
+
+function showCommitted(c) {
+  if (!c.briefs.length) {
+    $("committedBox").innerHTML = `<p class="small muted">None yet in <span class="mono">${esc(c.dir)}/</span>.</p>`;
+    return;
+  }
+  const form = b => b.form === "novella" ? `Novella${b.length ? " · " + esc(b.length) : ""}` : b.form === "audio" ? "Audio story" : "—";
+  $("committedBox").innerHTML = c.briefs.map(b => `<div class="committed" data-slug="${esc(b.slug)}">
+      <div class="grow"><b>${esc(b.title)}</b>
+        <div class="small muted">${form(b)} · ${esc(b.created || "no date")} · <span class="mono">${esc(c.dir)}/${esc(b.slug)}.md</span></div>
+        ${b.problems.length ? `<div class="small" style="color:var(--danger)">${b.problems.map(esc).join("<br>")}</div>` : ""}</div>
+      <div>${b.problems.length ? '<span class="chip bad">not in the format</span>'
+        : `${b.imported ? '<span class="chip done">imported</span> ' : ""}<button class="${b.imported ? "quiet" : "primary"}" data-import="${esc(b.slug)}">${b.imported ? "Import again" : "Import"}</button>`}</div>
+    </div>`).join("");
+  document.querySelectorAll("[data-import]").forEach(b => b.onclick = () => importBrief(b.dataset.import));
+}
+
+async function importBrief(slug) {
+  try {
+    P = await api(`/api/brief/import`, { slug });
+    saved = null; job.show(null);
+    show();
+    $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) { toast(e.message, true); }
+}
+
+// --------------------------------------------------------------- parse
+
 async function parse(form) {
   const text = $("paste").value;
   try {
@@ -116,7 +161,11 @@ function switcher() {
 function show() {
   const clues = Object.entries(P.clues || {}).filter(([f, c]) => c.length && f !== P.form)
     .map(([f, c]) => `<p class="small muted">Also pointing to ${f === "audio" ? "an audio story" : "a novella"}: ${c.map(x => `‘${esc(x)}’`).join(", ")}</p>`).join("");
-  const head = `<section class="panel">
+  const from = P.imported_from;
+  const head = from ? `<section class="panel">
+      <p class="verdict">Imported from <span class="mono">${esc(from.path)}</span>: ${P.form === "novella" ? "a novella" : "an audio story"}, as its header says.</p>
+      ${from.imported ? `<div class="note">Already imported. Saving again ${P.form === "novella" ? "is refused while that novella exists" : "asks before saving over it"}.</div>` : ""}
+    </section>` : `<section class="panel">
       <div class="row"><p class="verdict">${esc(P.verdict)}</p>${switcher()}</div>${clues}
       ${P.form ? "" : `<div class="note">Pick the form above to go on. The text is sorted into that template.</div>`}
     </section>`;
@@ -125,16 +174,16 @@ function show() {
   const settings = P.form === "novella" ? `
       <div class="form">
         <label class="small">Title<input type="text" id="sTitle" value="${esc(P.title)}"></label>
-        <label class="small">Series<input type="text" id="sSeries" value="" placeholder="default: the bible's"></label>
+        <label class="small">Series<input type="text" id="sSeries" value="${esc(P.settings.series || "")}" placeholder="default: the bible's"></label>
         <label class="small">Bible<select id="sBible">${options(OPT.bibles, P.settings.bible, "(none)")}</select></label>
         <label class="small">Length<select id="sLength">${options(OPT.novella_lengths, P.settings.length)}</select></label>
       </div>
       <p class="small muted">Genre is read from the Genre section${P.settings.genre ? ` (now: ${esc(P.settings.genre)})` : ""}, or the bible's.</p>` : `
       <div class="form">
         <label class="small">Title<input type="text" id="sTitle" value="${esc(P.title)}"></label>
-        <label class="small">File name<input type="text" id="sName" value="" placeholder="default: from the title"></label>
+        <label class="small">File name<input type="text" id="sName" value="${esc(from ? from.slug : "")}" placeholder="default: from the title"></label>
       </div>
-      <p class="small muted">Saved to ${esc(OPT.briefs_dir || "briefs")}/&lt;name&gt;.md. Genre, Length and Series Bible are the settings <span class="mono">new --brief</span> reads.</p>`;
+      <p class="small muted">Saved to ${esc(OPT.briefs_dir || "audio-briefs")}/&lt;name&gt;.md. Genre, Length and Series Bible are the settings <span class="mono">new --brief</span> reads.</p>`;
 
   const fields = P.fields.map((f, i) => {
     const from = f.found_as && f.found_as !== f.heading ? `<span class="chip from">from ## ${esc(f.found_as)}</span>`
@@ -222,6 +271,7 @@ function gather() {
   document.querySelectorAll("textarea.field[data-field]").forEach(t => { fields[t.dataset.field] = t.value; });
   const body = { form: P.form, title: $("sTitle").value, intro: $("intro").value, fields, unplaced: P.unplaced };
   if (P.form === "novella") Object.assign(body, { series: $("sSeries").value, bible: $("sBible").value, length: $("sLength").value });
+  if (P.form === "novella" && P.imported_from) body.slug = P.imported_from.slug;   // marks it imported
   else body.name = $("sName").value;
   return body;
 }
@@ -265,6 +315,7 @@ async function save() {
     if (r.form === "novella") {
       $("saved").innerHTML = `<div class="note">Created. <a href="${esc(r.url)}">Open ${esc(body.title)} on the Novellas page</a>.</div>`;
       toast("Novella created.");
+      loadCommitted();
       return;
     }
     saved = r.name;
@@ -277,11 +328,13 @@ async function save() {
       catch (e) { toast(e.message, true); }
     });
     toast("Brief saved.");
+    loadCommitted();
   } catch (e) { toast(e.message, true); }
 }
 
 $("parseGo").onclick = () => parse(null);
 api(`/api/brief`).then(o => { OPT = o; }).catch(e => toast(e.message, true));
+loadCommitted();
 </script>
 </body>
 </html>
