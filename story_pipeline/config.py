@@ -37,7 +37,8 @@ DEFAULTS: dict[str, Any] = {
         # a review that misses a canon slip costs more than the call.
         "novella_writer": "claude-opus-5",
         "novella_editor": "claude-opus-5",
-        # Novella outliner: 10-16 chapters of beats from the brief and bible.
+        # Novella outliner: chapters of beats from the brief and bible (10-16 for
+        # a novella, 15-20 for a short novel; novella_pipeline/lengths.py).
         "novella_outliner": "claude-opus-5",
         # Ambience concept agent: a scene or story brief -> concept.json layers.
         # Sonnet, as pipeline-design.md proposed: a small structured reply.

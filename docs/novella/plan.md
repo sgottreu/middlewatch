@@ -261,8 +261,45 @@ brief has no Genre section, the genre comes from an installed genre named in
 its opening lines ("a cozy fantasy novel"). With no bundle, the outline,
 chapter 1 and pinned-target checks become one error saying how to create it.
 
-The limits are the novella's. When a longer length lands, the checker should
-use the book's own limits.
+The limits are the book's own (*Book length* below). A plain brief is
+checked as a novella unless `--length` says otherwise. When a brief asks for
+more chapters or words than its length allows and the other length fits,
+the fix line names it.
+
+## Book length (issue #14, 2026-12-16)
+
+```bash
+python3 -m novella_pipeline.cli new --title "Mirrorvale" --series "Mirrorvale" --length short-novel
+python3 -m novella_pipeline.cli expand stories/<arc>/<slug> --length short-novel
+```
+
+Each book has a length, chosen with `--length` on `new` and `expand` and
+pinned in manifest.json as `pinned.length`, as a story pins its `--length` as
+`length_min`. `status` shows it.
+
+| `--length` | Chapters | Book | Default target | Chapter size the writer is told |
+|---|---|---|---|---|
+| `novella` (default) | 10–16 | 25,000–40,000 words | 30,000 | 2,500–4,000 |
+| `short-novel` | 15–20 | 50,000–60,000 words | 55,000 | 2,500–4,000 |
+
+`novella_pipeline/lengths.py` holds these numbers in one place, as `LENGTHS`
+in `story_pipeline/agents/text.py` does for stories. They are read by:
+- the outliner's validator (chapter count; each chapter 1,500–6,000 words;
+  the sum within 10% of the pinned target);
+- its prompt ("Outline this short novel: 15 to 20 chapters…");
+- `prompts.structure_block`, which goes into the outliner, writer and editor
+  system prompts. Those prompts also name the book ("a short novel for
+  Kindle");
+- `check`.
+
+`--target-words` defaults to the length's default target. A target outside
+the length's range is allowed: `new` and `expand` print a note, and `check`
+gives a warning.
+
+A bundle made before this has no `pinned.length` and is a novella: same
+limits, same prompts, and its manifest is not rewritten. The `/novellas` page
+still creates novellas. Its board rows now include `length`, but its forms
+don't offer the choice yet.
 
 ## Known bugs
 

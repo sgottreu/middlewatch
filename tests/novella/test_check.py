@@ -216,8 +216,9 @@ def test_mirrorvale_lengths(cfg, complete):
     fill(complete, Premise="A standalone cozy fantasy novel, about 50,000 to 60,000 "
                            "words in 15 to 20 chapters.")
     r = check.check(complete, cfg)
-    assert errors(r.writer) == ["length: the brief asks for 15 to 20 chapters; the "
-                                "outliner plans 10 to 16"]
+    assert errors(r.writer) == ["length: the brief asks for 15 to 20 chapters; a "
+                                "novella is planned at 10 to 16"]
+    assert "--length short-novel" in next(f.fix for f in r.writer if f.error)
     # 50-60k fits the outliner, but not the 30,000 the book is pinned at
     assert any(f.where == "length" and "pinned at 30,000" in f.message
                for f in r.writer if not f.error)
@@ -293,8 +294,8 @@ def test_plain_brief_section(cfg, ideas_file, fake_llm):
     assert not any("Main Characters" in e or "Intended Ending" in e for e in errs)
     assert "bible: no bible named" in errs
     assert "outline: no bundle yet, so no outline and no chapter 1" in errs
-    assert ("length: the brief asks for 15 to 20 chapters; the outliner plans 10 to 16"
-            in errs)
+    assert ("length: the brief asks for 15 to 20 chapters; a novella is planned at "
+            "10 to 16" in errs)
     assert not any("pinned" in f.message for f in r.writer)   # no bundle, no target
     assert fake_llm.calls == []
 
@@ -345,3 +346,37 @@ def test_sections_at_any_level_and_aliases():
     assert check.section(secs, "Intended Ending") == "C"
     both = check.brief_sections("## Main Characters\n\nown\n\n## Cast\n\nalias\n")
     assert check.section(both, "Main Characters") == "own"
+
+
+# ------------------------------------------------------------------ book length
+
+
+def test_short_novel_bundle_reads_its_own_limits(cfg, bible):
+    b = Bundle.create(cfg["novellas_dir"], "Mirrorvale", "Glass Roads", genre="fantasy",
+                      bible=bible, length="short-novel")
+    fill(b, Premise="A cozy fantasy novel, about 50,000 to 60,000 words in 15 to 20 "
+                    "chapters.")
+    plan(b, n=18, words=3000)                       # 54,000 against 55,000 pinned
+    r = check.check(b, cfg)
+    assert not r.blocked, errors(r.writer)
+    assert not any(f.where == "length" for f in r.writer)
+
+
+def test_short_novel_outline_over_twenty(cfg, bible):
+    b = Bundle.create(cfg["novellas_dir"], "Mirrorvale", "Glass Roads", genre="fantasy",
+                      bible=bible, length="short-novel")
+    fill(b)
+    plan(b, n=21, words=2600)
+    assert "outline: 21 chapters; a short novel wants 15-20" in errors(check.check(b, cfg).writer)
+
+
+def test_plain_brief_length(cfg, ideas_file):
+    r = check.check(check.PlainBrief(ideas_file, "Mirrorvale", length="short-novel"), cfg)
+    assert not any(f.where == "length" for f in r.writer)
+    assert any("--length short-novel" in f.fix for f in r.writer if f.where == "outline")
+
+
+def test_cli_length_refused_for_a_bundle(complete, capsys):
+    with pytest.raises(SystemExit):
+        run(complete.root, "--length", "short-novel")
+    assert "plain brief" in capsys.readouterr().err

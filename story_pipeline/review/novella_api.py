@@ -74,6 +74,7 @@ def _novella_row(b: Bundle) -> dict:
     p = m.get("pinned", {})
     return {"slug": m["slug"], "title": p.get("title"), "series": p.get("series"),
             "bible": p.get("bible"), "genre": p.get("genre"),
+            "length": p.get("length") or "novella",
             "target_words": p.get("target_words"), "words": b.word_count(),
             "chapters": [_chapter_row(b, c) for c in b.chapters()],
             "spend": m.get("spend", {})}

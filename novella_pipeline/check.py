@@ -42,10 +42,9 @@ from pathlib import Path
 from story_pipeline import bible_missing, bibles, genres
 from story_pipeline import bible_promote as bp
 
-from . import outliner
+from . import lengths, outliner
 from .bundle import BRIEF_SECTIONS, Bundle, brief_body, strip_comments
 from .parsing import bullets
-from .prompts import CHAPTERS_MAX, CHAPTERS_MIN
 
 # The brief sections the writer needs filled in (the ones `expand.brief_md`
 # fills or leaves for Scott). The rest of BRIEF_SECTIONS warn when empty,
@@ -54,9 +53,6 @@ WRITER_SECTIONS = ("Premise", "Genre", "Main Characters", "Setting", "Tone",
                    "Point of View and Tense", "Intended Ending")
 OPTIONAL_SECTIONS = ("Open Questions This Book May Settle",)
 
-# The longest and shortest book the outliner will accept.
-BOOK_MIN = CHAPTERS_MIN * outliner.CHAPTER_FLOOR
-BOOK_MAX = CHAPTERS_MAX * outliner.CHAPTER_CEILING
 
 # Each part of a bible, as `bible new --example` scaffolds it, and the brief
 # section a bible built from this book would take it from. None: the brief has
@@ -272,7 +268,7 @@ class PlainBrief:
     where the checks only need the brief and the bible."""
 
     def __init__(self, path: str | Path, section_name: str | None = None,
-                 bible: str = ""):
+                 bible: str = "", length: str | None = None):
         self.root = Path(path)
         text = self.root.read_text()
         heading = ""
@@ -281,10 +277,10 @@ class PlainBrief:
         self.text = text
         self.title = _plain_title(text, heading, self.root)
         self.intro = _intro(text)
-        self._bible = bible or ""
+        self._pinned = {"bible": bible or "", "length": lengths.spec(length)["name"]}
 
     def pinned(self, key: str, default=None):
-        return self._bible if key == "bible" else default
+        return self._pinned.get(key) or default
 
 
 def extract_section(text: str, name: str, path: Path) -> tuple[str, str]:
@@ -537,7 +533,7 @@ def outline_ready(b: Bundle, cfg: dict) -> list[Finding]:
     fix = (f"Re-run `{run}` (paid), or fix the chapter with `python3 -m "
            f"novella_pipeline.cli beats {b.root} --chapter N`.")
     out += [Finding(True, "outline", p, fix)
-            for p in outliner.validate(o, outliner.target_words(b), bible)]
+            for p in outliner.validate(o, outliner.target_words(b), bible, lengths.of(b))]
     return out
 
 
@@ -545,9 +541,10 @@ def no_bundle(b: PlainBrief) -> list[Finding]:
     """A plain brief has no outline, chapters or pinned target yet."""
     series = f' --series "{b.title}"'
     bible = f" --bible {b.pinned('bible')}" if b.pinned("bible") else ""
+    length = f" --length {b.pinned('length')}"
     return [Finding(True, "outline", "no bundle yet, so no outline and no chapter 1",
                     f'Create it with `python3 -m novella_pipeline.cli new --title '
-                    f'"{b.title}"{series}{bible} --target-words N`, put this brief in '
+                    f'"{b.title}"{series}{bible}{length}`, put this brief in '
                     "its brief.md, then run the outliner (paid) or add chapters "
                     "with `cli beats`.")]
 
@@ -595,34 +592,63 @@ def _span(lo: int, hi: int, unit: str) -> str:
     return f"{lo:,} {unit}" if lo == hi else f"{lo:,} to {hi:,} {unit}"
 
 
+def _switch(b, chapters=None, words=None) -> str:
+    """Advice naming another length that would hold what the brief asks for."""
+    here = lengths.of(b)["name"]
+    other = [n for n in lengths.fitting(chapters, words) if n != here]
+    if not other:
+        return ""
+    if isinstance(b, PlainBrief):
+        return f" A {lengths.spec(other[0])['label']} fits: check with `--length {other[0]}`."
+    return (f" A {lengths.spec(other[0])['label']} fits; the length is pinned when the "
+            f"book is made, so make it with `--length {other[0]}`.")
+
+
 def lengths_ready(b, text: str) -> list[Finding]:
-    """The lengths the brief asks for against the outliner's limits, and, for
-    a bundle, against its pinned target."""
+    """The lengths the brief asks for against the book's own length
+    (lengths.py), and, for a bundle, its pinned target against both."""
     out = []
+    s = lengths.of(b)
+    label, cmin, cmax = s["label"], s["chapters_min"], s["chapters_max"]
+    plan_lo, plan_hi = lengths.book_range(s)
     pinned = outliner.target_words(b) if isinstance(b, Bundle) else None
-    if pinned is not None and not BOOK_MIN <= pinned <= BOOK_MAX:
-        out.append(Finding(True, "length", f"the book is pinned at {pinned:,} words; "
-                           f"the outliner can plan {BOOK_MIN:,} to {BOOK_MAX:,} "
-                           f"({CHAPTERS_MIN}-{CHAPTERS_MAX} chapters of "
-                           f"{outliner.CHAPTER_FLOOR:,}-{outliner.CHAPTER_CEILING:,})",
-                           f"Set `pinned.target_words` in {b.manifest_path} within "
-                           "those limits."))
+    if pinned is not None:
+        if not plan_lo <= pinned <= plan_hi:
+            out.append(Finding(True, "length", f"the book is pinned at {pinned:,} words; "
+                               f"a {label} can be planned at {plan_lo:,} to {plan_hi:,} "
+                               f"({cmin}-{cmax} chapters of {s['chapter_floor']:,}-"
+                               f"{s['chapter_ceiling']:,})",
+                               f"Set `pinned.target_words` in {b.manifest_path} within "
+                               "those limits." + _switch(b, words=(pinned, pinned))))
+        elif not s["words_min"] <= pinned <= s["words_max"]:
+            out.append(Finding(False, "length", f"the book is pinned at {pinned:,} words, "
+                               f"outside a {label}'s {s['words_min']:,}-{s['words_max']:,}",
+                               "The outliner will still plan to it." +
+                               _switch(b, words=(pinned, pinned))))
     chapters, words = asked_lengths(text)
     for lo, hi in chapters:
-        if lo < CHAPTERS_MIN or hi > CHAPTERS_MAX:
+        if lo < cmin or hi > cmax:
             out.append(Finding(True, "length", f"the brief asks for "
-                               f"{_span(lo, hi, 'chapters')}; the outliner plans "
-                               f"{CHAPTERS_MIN} to {CHAPTERS_MAX}",
-                               f"Bring the brief within {CHAPTERS_MIN}-{CHAPTERS_MAX} "
-                               "chapters. This check does not change the limits."))
+                               f"{_span(lo, hi, 'chapters')}; a {label} is planned at "
+                               f"{cmin} to {cmax}",
+                               f"Bring the brief within {cmin}-{cmax} chapters." +
+                               _switch(b, chapters=(lo, hi))))
     for lo, hi in words:
-        if lo < BOOK_MIN or hi > BOOK_MAX:
+        if lo < plan_lo or hi > plan_hi:
             out.append(Finding(True, "length", f"the brief asks for "
-                               f"{_span(lo, hi, 'words')}; the outliner can plan "
-                               f"{BOOK_MIN:,} to {BOOK_MAX:,}",
-                               "Bring the brief within those limits."))
-        elif pinned is not None and not (lo * (1 - outliner.WORDS_TOLERANCE) <= pinned
-                                         <= hi * (1 + outliner.WORDS_TOLERANCE)):
+                               f"{_span(lo, hi, 'words')}; a {label} can be planned at "
+                               f"{plan_lo:,} to {plan_hi:,}",
+                               "Bring the brief within those limits." +
+                               _switch(b, words=(lo, hi))))
+            continue
+        if not (s["words_min"] <= lo and hi <= s["words_max"]):
+            out.append(Finding(False, "length", f"the brief asks for "
+                               f"{_span(lo, hi, 'words')}, outside a {label}'s "
+                               f"{s['words_min']:,}-{s['words_max']:,}",
+                               "The outliner plans to the pinned target." +
+                               _switch(b, words=(lo, hi))))
+        if pinned is not None and not (lo * (1 - outliner.WORDS_TOLERANCE) <= pinned
+                                       <= hi * (1 + outliner.WORDS_TOLERANCE)):
             out.append(Finding(False, "length", f"the brief asks for "
                                f"{_span(lo, hi, 'words')}, but the book is pinned at "
                                f"{pinned:,}, which is what the outliner plans to",
