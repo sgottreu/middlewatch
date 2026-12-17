@@ -47,6 +47,11 @@ DEFAULTS: dict[str, Any] = {
         # Novella outliner: chapters of beats from the brief and bible (10-16 for
         # a novella, 15-20 for a short novel; novella_pipeline/lengths.py).
         "novella_outliner": "claude-opus-5",
+        # Briefs page, optional: sorts a brief's unplaced text into the
+        # template's sections. Sonnet, not the outliner's Opus: it copies text
+        # into place and decides nothing about the book, and every piece is
+        # checked against the brief (novella_pipeline/brief_sort.py).
+        "brief_sorter": "claude-sonnet-5",
         # Ambience concept agent: a scene or story brief -> concept.json layers.
         # Sonnet, as pipeline-design.md proposed: a small structured reply.
         "concept": "claude-sonnet-5",
@@ -69,6 +74,7 @@ DEFAULTS: dict[str, Any] = {
         "novella_writer": 16000,
         "novella_editor": 8000,
         "novella_outliner": 16000,
+        "brief_sorter": 8000,
         "concept": 8000,
     },
     "max_edit_passes": 2,
