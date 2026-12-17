@@ -1,0 +1,241 @@
+"""`novella_pipeline.cli check`: what a bundle still needs before the bible and
+the writer. Free: the fake LLM is installed to prove no call is made. Bibles
+are the fake glass bible and the synthetic salt / broken drafts."""
+import pytest
+
+from novella_pipeline import check, cli
+from novella_pipeline.bundle import BRIEF_SECTIONS, Bundle, brief_md
+
+FULL = {
+    "Premise": "A warden walks the glass road the winter it starts to sing.",
+    "Genre": "fantasy / cozy mystery",
+    "Promise to the Reader": "A quiet road mystery with a warm ending.",
+    "Central Conflict and Stakes": "Garret must find who cracked the road before the thaw.",
+    "Main Characters": ("- **Garret Vane** (protagonist, age 30, road warden) — recurring "
+                        "(series bible)\n  - Wants: a quiet winter\n"
+                        "- **Mira Thorn** (ally, age 27, ferrier)\n  - Wants: the truth"),
+    "Setting": "Hollin and the glass road to the sea.",
+    "World Rules": "The road cracks every winter; no one can mend it by magic.",
+    "Tone": "Warm and wry.",
+    "Point of View and Tense": "Close third on Garret, past tense.",
+    "Intended Ending": "The road is mended by hand, and Garret stays.",
+}
+
+
+def fill(b, **over):
+    secs = {**FULL, **over}
+    b.brief_path.write_text(brief_md(b.title, secs))
+
+
+def plan(b, n=12, words=2500, beats=3):
+    for i in range(1, n + 1):
+        b.save_plan(i, f"Chapter {i}", words,
+                    "\n".join(f"- beat {i}.{j}" for j in range(1, beats + 1)))
+
+
+@pytest.fixture
+def complete(book):
+    fill(book)
+    plan(book)
+    return book
+
+
+def errors(found):
+    return [f"{f.where}: {f.message}" for f in found if f.error]
+
+
+def run(*argv):
+    cli.main(["check", *map(str, argv)])
+
+
+# ------------------------------------------------------------------ complete
+
+
+def test_complete_bundle_passes(cfg, complete, fake_llm, capsys):
+    r = check.check(complete, cfg)
+    assert not r.blocked, errors(r.bible + r.writer)
+    assert r.bible == [] and "exists" in r.bible_note
+    run(complete.root)                          # no SystemExit: exit 0
+    out = capsys.readouterr().out
+    assert "Before a bible can be created" in out and "Before the writer can start" in out
+    assert "nothing blocks" in out
+    assert fake_llm.calls == []
+
+
+def test_check_writes_nothing(cfg, complete, repo_root):
+    before = {p: p.stat().st_mtime_ns for p in repo_root.rglob("*") if p.is_file()}
+    check.check(complete, cfg)
+    after = {p: p.stat().st_mtime_ns for p in repo_root.rglob("*") if p.is_file()}
+    assert before == after
+
+
+# ------------------------------------------------------------------ the bible
+
+
+def test_no_bible_reports_both_groups_and_exits_nonzero(cfg, repo_root, fake_llm, capsys):
+    b = Bundle.create(cfg["novellas_dir"], "Mirrorvale", "Mirrorvale", genre="fantasy")
+    fill(b)
+    plan(b)
+    r = check.check(b, cfg)
+    assert "built from this brief" in r.bible_note
+    assert errors(r.bible) == ["canon: the brief has no canon facts for the bible"]
+    # bible_missing's recommended cast fields come through as warnings
+    assert any(f.where == "cast 'Garret Vane'" and "gender" in f.message
+               for f in r.bible if not f.error)
+    # sections the brief has nothing for, as `bible new --example` lays them out
+    assert any("What each story does on its own" in f.message for f in r.bible)
+    assert "bible: no bible is pinned" in errors(r.writer)
+    with pytest.raises(SystemExit) as e:
+        run(b.root)
+    assert e.value.code == 1
+    out = capsys.readouterr().out
+    assert "ERROR" in out and "→" in out and "blocked" in out
+    assert fake_llm.calls == []
+
+
+def test_brief_bible_takes_only_recurring_cast(cfg):
+    secs = check.brief_sections(brief_md("X", FULL))
+    b = Bundle.create(cfg["novellas_dir"], "X", "Glass Roads", genre="fantasy")
+    text = check.draft_from_brief(b, secs)
+    assert "**Garret Vane**" in text and "Mira Thorn" not in text
+    assert "  - Age: 30" in text and "  - Station: road warden" in text
+    assert "Genre: fantasy" in text and "## What must stay consistent" in text
+
+
+def test_brief_bible_flags_placeholder_name_and_unknown_genre(cfg):
+    b = Bundle.create(cfg["novellas_dir"], "Salt", "Salt Roads")       # no genre pinned
+    fill(b, Genre="cozy mystery",
+         **{"Main Characters": "- **Juniper's father** (mentor, age 60, carter)",
+            "Setting": ""})
+    plan(b)
+    r = check.check(b, cfg)
+    errs = errors(r.bible)
+    assert "genre: the brief names no installed genre" in errs
+    assert any(e.startswith("cast \"Juniper's father\"") and "placeholder" in e for e in errs)
+    assert any("brief's ## Setting is empty" in f.message for f in r.bible)
+
+
+def test_unpromoted_draft_counts_as_missing(cfg, sample_draft, repo_root):
+    b = Bundle.create(cfg["novellas_dir"], "Tides", "Salt Roads", genre="fantasy",
+                      bible=sample_draft)
+    fill(b)
+    plan(b)
+    r = check.check(b, cfg)
+    assert "is a draft" in r.bible_note and "bible missing" in r.bible_note
+    assert any("has not been promoted" in e for e in errors(r.writer))
+    assert r.blocked
+    # never promoted
+    assert not (repo_root / "bibles" / sample_draft / f"{sample_draft}.md").exists()
+
+
+def test_broken_draft_reports_its_blocking_items(cfg, broken_draft):
+    b = Bundle.create(cfg["novellas_dir"], "Tides", "Salt Roads", bible=broken_draft)
+    fill(b)
+    plan(b)
+    r = check.check(b, cfg)
+    errs = errors(r.bible)
+    assert any("Genre" in e for e in errs)
+    assert any("Ada's father" in e and "placeholder" in e for e in errs)
+
+
+def test_bible_errors_reach_the_writer_group(cfg, complete, repo_root):
+    p = repo_root / "bibles" / "glass" / "glass.md"
+    p.write_text(p.read_text().replace("genre: fantasy", "genre: western"))
+    r = check.check(complete, cfg)
+    assert any(e.startswith("bible 'glass' genre") for e in errors(r.writer))
+
+
+# ------------------------------------------------------------------ the brief
+
+
+def test_empty_writer_section_is_an_error(cfg, complete):
+    fill(complete, Tone="")
+    r = check.check(complete, cfg)
+    assert errors(r.writer) == ["brief: ## Tone is empty"]
+    fill(complete, **{"Promise to the Reader": ""})
+    r = check.check(complete, cfg)
+    assert not r.blocked
+    assert any(f.message == "## Promise to the Reader is empty" for f in r.writer)
+
+
+def test_missing_section_heading_is_an_error(cfg, complete):
+    complete.brief_path.write_text(
+        complete.brief_path.read_text().replace("## Intended Ending", "## Ending"))
+    assert "brief: no ## Intended Ending section" in errors(check.check(complete, cfg).writer)
+
+
+def test_writer_sections_are_brief_sections():
+    names = [h for h, _ in BRIEF_SECTIONS]
+    assert all(s in names for s in check.WRITER_SECTIONS + check.OPTIONAL_SECTIONS)
+
+
+def test_every_example_bible_part_is_mapped():
+    for part in check.bible_parts():
+        assert part in check.BIBLE_SOURCES or part in check.BIBLE_SKIP, part
+
+
+# ------------------------------------------------------------------ outline
+
+
+def test_outline_outside_limits(cfg, book):
+    fill(book)
+    plan(book, n=5, words=7000, beats=2)
+    errs = errors(check.check(book, cfg).writer)
+    assert "outline: 5 chapters; a novella wants 10-16" in errs
+    assert any("targets 7,000 words" in e for e in errs)
+    assert any("has 2 beats" in e for e in errs)
+    assert any("sum to 35,000" in e for e in errs)        # 30,000 pinned, 10% allowed
+
+
+def test_no_chapters_and_no_chapter_one(cfg, repo_root, bible):
+    b = Bundle.create(cfg["novellas_dir"], "Empty", "Glass Roads", genre="fantasy",
+                      bible=bible)
+    fill(b)
+    errs = errors(check.check(b, cfg).writer)
+    assert "outline: no chapters yet" in errs
+    assert "chapter 1: there is no chapter 1" in errs
+
+
+def test_chapter_one_without_beats(cfg, complete):
+    complete.beats_path(1).write_text("")
+    errs = errors(check.check(complete, cfg).writer)
+    assert "chapter 1: has no beats" in errs
+
+
+def test_chapter_gap(cfg, complete):
+    m = complete.manifest()
+    m["chapters"] = [c for c in m["chapters"] if c["n"] != 4]
+    complete.write_manifest(m)
+    assert any("no gaps" in e for e in errors(check.check(complete, cfg).writer))
+
+
+# ------------------------------------------------------------------ lengths
+
+
+def test_mirrorvale_lengths(cfg, complete):
+    fill(complete, Premise="A standalone cozy fantasy novel, about 50,000 to 60,000 "
+                           "words in 15 to 20 chapters.")
+    r = check.check(complete, cfg)
+    assert errors(r.writer) == ["length: the brief asks for 15 to 20 chapters; the "
+                                "outliner plans 10 to 16"]
+    # 50-60k fits the outliner, but not the 30,000 the book is pinned at
+    assert any(f.where == "length" and "pinned at 30,000" in f.message
+               for f in r.writer if not f.error)
+
+
+@pytest.mark.parametrize("text,chapters,words", [
+    ("about 50,000 to 60,000 words in 15 to 20 chapters", [(15, 20)], [(50000, 60000)]),
+    ("50-60k words, 12 chapters", [(12, 12)], [(50000, 60000)]),
+    ("a 30,000 words book", [], [(30000, 30000)]),
+    ("<!-- 99 chapters --> nothing", [], []),
+])
+def test_asked_lengths(text, chapters, words):
+    assert check.asked_lengths(text) == (chapters, words)
+
+
+def test_pinned_target_outside_limits(cfg, complete):
+    m = complete.manifest()
+    m["pinned"]["target_words"] = 120000
+    complete.write_manifest(m)
+    assert any(e.startswith("length: the book is pinned at 120,000")
+               for e in errors(check.check(complete, cfg).writer))

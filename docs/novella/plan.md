@@ -127,7 +127,7 @@ records spend with `spend.record_llm` (ledger `pipeline="novella"`, stages
 with the review.
 
 **CLI.** `python3 -m novella_pipeline.cli new | beats | draft | review | approve |
-send-back | status`. `<bundle>` is a path or a slug. `draft`/`review` stream the
+send-back | status | check` (`check`: see *Brief checker* below). `<bundle>` is a path or a slug. `draft`/`review` stream the
 reply to stdout and emit `::progress` start/done markers under `MW_PROGRESS`.
 
 **Page.** `/novellas` (`review/novellas.html`, common.css/js) with the plugin
@@ -216,6 +216,42 @@ only a listed story), `POST /api/novella/<slug>/run-outline`,
 
 **Still not done:** the `novella:` frontmatter block (waits for a promoted
 bible); `mw-commit-stories` covering `novellas/`; step 7.
+
+## Brief checker (issue #13, 2026-12-16)
+
+```bash
+python3 -m novella_pipeline.cli check <bundle>     # free; exits 1 when anything blocks
+```
+
+`novella_pipeline/check.py` reads the bundle and reports what is still missing,
+in two groups, errors before warnings, each with a `→` fix line, as
+`bible check` prints. It calls no model and writes nothing.
+
+- **Before a bible can be created.** If the pinned bible exists, there is
+  nothing to do. If it is only a draft, it shows what `bible missing` says
+  the draft lacks: blocking items as errors, recommended ones as warnings.
+  With no bible, it builds a draft from the brief in a temporary folder (series,
+  genre, Premise, the main characters marked recurring, or all of them if none
+  is, Setting, World Rules) and runs the same report, so `bibles.validate`
+  decides what is fatal. Then it lists each part `bible new --example`
+  scaffolds that the brief has nothing for.
+- **Before the writer can start.**
+  - The pinned bible must exist and pass `bible check`. An unpromoted draft
+    counts as missing, and the checker never promotes it.
+  - brief.md must have Premise, Genre, Main Characters, Setting, Tone, Point of
+    View and Tense, and Intended Ending filled in (errors). The other sections
+    give warnings when empty, except Open Questions.
+  - The chapters (manifest plus each `beats.md`) must pass
+    `outliner.validate`: 10–16 chapters of 1,500–6,000 words, at least 3
+    beats each, summing to within 10% of the pinned target, numbered 1 to N.
+  - Chapter 1 must have beats.
+  - Any "N to M chapters" or "N words" in the brief must fit the outliner's
+    limits (errors). A word range that disagrees with the pinned target is a
+    warning.
+
+Not built: checking a plain Markdown brief before `cli new` (asked on the
+issue). The limits are the novella's; when a longer length lands, the checker
+should use the book's own limits.
 
 ## Known bugs
 
