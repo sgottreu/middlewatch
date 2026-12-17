@@ -20,20 +20,25 @@ writes nothing, and saving it writes to the two places above, never to
 `briefs/`. A committed novella brief counts as imported once a bundle with its
 slug exists; an audio one once `audio-briefs/<slug>.md` does.
 
-The one paid action is running the ideator on a saved audio brief. It runs as a
-detached job through `runner.start_command(key="brief-<name>", ...)`, like the
-novella outliner, and the page arms it first.
+Two actions are paid, each armed on the page first and run as a detached job
+through `runner.start_command`, like the novella outliner:
+
+- running the ideator on a saved audio brief (`brief-<name>`);
+- sorting a brief's unplaced text into its template (`brief-sort-<slug>`,
+  novella_pipeline.brief_sort). Its suggestions only reach the form when Scott
+  accepts them, and accepting adds to a section, never replaces it.
 """
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 import tempfile
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-from novella_pipeline import brief_file, brief_parse
+from novella_pipeline import brief_file, brief_parse, brief_sort
 from novella_pipeline import check as ncheck
 from novella_pipeline import lengths as nlengths
 from novella_pipeline.brief_text import asked_lengths, genre_of
@@ -376,10 +381,80 @@ def cancel(cfg: dict, name: str) -> dict:
 
 
 # --------------------------------------------------------------------------- #
+# The paid sort job (unplaced text -> template sections)
+# --------------------------------------------------------------------------- #
+
+
+def _sort_key(slug: str) -> str:
+    if not _NAME.fullmatch(slug or ""):
+        raise ValueError(f"not a brief name: {slug!r} (lowercase letters, digits and -)")
+    return f"brief-sort-{slug}"
+
+
+def _sort_files(slug: str) -> tuple[Path, Path]:
+    d = runner.runs_dir() / _sort_key(slug)
+    return d / "request.json", d / "suggestions.json"
+
+
+def start_sort(cfg: dict, body: dict) -> dict:
+    """Ask the model to sort the form's unplaced text. Paid: one call. Refused,
+    free, when there is nothing to sort."""
+    try:
+        req = brief_sort.request_from(body)
+    except brief_sort.SortError as e:
+        raise ValueError(str(e)) from None
+    if not _NAME.fullmatch(req["slug"]):
+        req["slug"] = slugify(req["slug"]) or "brief"
+    request, out = _sort_files(req["slug"])
+    key = _sort_key(req["slug"])
+    current = runner.latest(key)
+    if current and current.get("status") == "running":
+        raise ValueError(f"{req['slug']} already has a sort running.")
+    request.parent.mkdir(parents=True, exist_ok=True)
+    out.unlink(missing_ok=True)
+    request.write_text(json.dumps(req, indent=2))
+    argv = [sys.executable, "-m", "novella_pipeline.cli",
+            "--config", cfg.get("_config_path", "config.yaml"),
+            "sort-brief", str(request), "--out", str(out)]
+    runner.start_command(key, "sort", argv, pipeline=PIPELINE,
+                         busy=f"{req['slug']} already has a sort running.", brief=req["slug"])
+    return {"ok": True, "slug": req["slug"], "job": sort_job(cfg, req["slug"])}
+
+
+def sort_job(cfg: dict, slug: str) -> dict:
+    j = runner.status(_sort_key(slug))
+    j.pop("progress", None)
+    return j
+
+
+def sort_result(cfg: dict, slug: str) -> dict:
+    """The vetted suggestions of the last sort, once the job has written them."""
+    _, out = _sort_files(slug)
+    if not out.is_file():
+        raise FileNotFoundError(f"no suggestions for {slug} yet")
+    return json.loads(out.read_text())
+
+
+def sort_accept(cfg: dict, slug: str, body: dict) -> dict:
+    """Accept one suggestion into the form as the page holds it. Free; writes
+    nothing (the form is saved by Save, as ever)."""
+    request, _ = _sort_files(slug)
+    if not request.is_file():
+        raise FileNotFoundError(f"no sort for {slug}")
+    req = json.loads(request.read_text())
+    try:
+        return brief_sort.accept(req, body.get("fields") or {}, body.get("unplaced") or [],
+                                 body.get("suggestion") or {})
+    except brief_sort.SortError as e:
+        raise ValueError(str(e)) from None
+
+
+# --------------------------------------------------------------------------- #
 # Routing
 # --------------------------------------------------------------------------- #
 
 _JOB = re.compile(r"^/api/brief/saved/(?P<name>[^/]+)/(?P<what>job|log|cancel|run)$")
+_SORT = re.compile(r"^/api/brief/sort/(?P<name>[^/]+)/(?P<what>job|log|cancel|result|accept)$")
 
 
 def _answer(handler, fn) -> bool:
@@ -401,6 +476,16 @@ def handle_get(handler, cfg: dict, path: str) -> bool:
         return _answer(handler, lambda: options(cfg))
     if path == "/api/brief/committed":
         return _answer(handler, lambda: committed(cfg))
+    m = _SORT.match(path)
+    if m and m["what"] in ("job", "log", "result"):
+        name = unquote(m["name"])
+        if m["what"] == "job":
+            return _answer(handler, lambda: sort_job(cfg, name))
+        if m["what"] == "result":
+            return _answer(handler, lambda: sort_result(cfg, name))
+        q = parse_qs(urlparse(handler.path).query)
+        return _answer(handler, lambda: runner.log_chunk(
+            _sort_key(name), int((q.get("from") or ["0"])[0] or 0)))
     m = _JOB.match(path)
     if not m or m["what"] not in ("job", "log"):
         return False
@@ -413,9 +498,18 @@ def handle_get(handler, cfg: dict, path: str) -> bool:
 
 def handle_post(handler, cfg: dict, path: str, body: dict) -> bool:
     routes = {"/api/brief/parse": parse, "/api/brief/check": check,
-              "/api/brief/save": save, "/api/brief/import": import_brief}
+              "/api/brief/save": save, "/api/brief/import": import_brief,
+              "/api/brief/sort": start_sort}
     if path in routes:
         return _answer(handler, lambda: routes[path](cfg, body))
+    m = _SORT.match(path)
+    if m and m["what"] == "accept":
+        name = unquote(m["name"])
+        return _answer(handler, lambda: sort_accept(cfg, name, body))
+    if m and m["what"] == "cancel":
+        name = unquote(m["name"])
+        return _answer(handler, lambda: (runner.cancel(_sort_key(name)),
+                                         {"ok": True, "job": sort_job(cfg, name)})[1])
     m = _JOB.match(path)
     if not m or m["what"] not in ("run", "cancel"):
         return False

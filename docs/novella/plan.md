@@ -329,6 +329,37 @@ and `brief_api.py`, a plugin like `/novellas`.
      is the page's one paid action: it is armed ("Confirm — paid call") and
      runs as a job (`brief-<name>`).
 
+## Sorting unplaced text (issue #25, 2026-12-17)
+
+An optional paid step on the Briefs page: a model suggests where a brief's
+unplaced text goes. The code is `novella_pipeline/brief_sort.py`.
+
+- **When.** The page offers **Sort it with the model** only when there is
+  unplaced text and at least one empty section. The button is armed ("Confirm —
+  paid call") and the sort runs as a job (`brief-sort-<slug>`, stage `sort`):
+  `python3 -m novella_pipeline.cli sort-brief REQUEST.json --out SUGGESTIONS.json`.
+  The request and suggestions files live in `runs/brief-sort-<slug>/`.
+- **The call.** One `complete_json` call with `models.brief_sorter`
+  (Sonnet), max 8,000 tokens. It sends the form, the template's sections with
+  their guidance and current text, and the numbered unplaced blocks. The model
+  is told to move Scott's words, never write new ones, and never replace a
+  section's text.
+- **The check.** `vet` rejects any piece that isn't found in the unplaced
+  text (whitespace and list marks don't count, words and punctuation do), or
+  that names no template section. Rejected pieces are shown apart and can't be
+  accepted.
+- **Review.** Each suggestion can be accepted or rejected, and nothing reaches
+  the form until it is accepted. Accepting (`POST /api/brief/sort/<slug>/accept`,
+  free) vets the piece again, adds it after whatever the section holds (never
+  replacing it), and takes it off its unplaced block. Pieces left unaccepted
+  stay unplaced.
+- **Spend.** Kept apart from story and novella spend, as Scott chose: a
+  `brief` pipeline in `ledger.PIPELINES`. Recorded with `spend.record_llm`
+  against `BriefSpend`, because a brief has no manifest yet: stage
+  `brief_sort`, the slug and title the book or story will get, and the form in
+  the notes ("novella brief" / "audio brief"). Token counts also go into the
+  suggestions file.
+
 ## Briefs from voice (issue #26, 2026-12-17)
 
 Briefs filled in by voice are committed through a PR, one per file, and the

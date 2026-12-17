@@ -14,6 +14,7 @@
     python3 -m novella_pipeline.cli parse-brief <brief.md> [--section S] [--form novella|audio] [--render|--json]  # free
     python3 -m novella_pipeline.cli parse-brief --check briefs/<slug>.md        # free: a committed brief's format
     python3 -m novella_pipeline.cli parse-brief --voice-template novella|audio  # free
+    python3 -m novella_pipeline.cli sort-brief REQUEST.json --out SUGGESTIONS.json  # paid: the Briefs page's sort job
 
 <bundle> is a path (novellas/<series>/<slug>) or a bare slug. outline, draft and review
 stream the model's text to stdout as it arrives, which is what the review
@@ -31,7 +32,7 @@ from pathlib import Path
 from story_pipeline import bibles
 from story_pipeline import config as cfgmod
 
-from . import brief_file, brief_parse
+from . import brief_file, brief_parse, brief_sort
 from . import check as checkmod
 from . import expand as expandmod
 from . import outliner, stages
@@ -236,6 +237,18 @@ def cmd_parse_brief(args, cfg) -> None:
         print(brief_parse.format_report(r), end="")
 
 
+def cmd_sort_brief(args, cfg) -> None:
+    _progress(event="start", stage="sort", total=1, done=0)
+    print("Sorting the unplaced text into the template…\n", flush=True)
+    out = brief_sort.run_file(cfg, args.request, args.out, on_text=_stream)
+    print(f"\n\n{len(out['suggestions'])} suggestion(s), "
+          f"{len(out['rejected'])} rejected.", flush=True)
+    for r in out["rejected"]:
+        print(f"  rejected ({r['section'] or '?'}): {r['problem']}", flush=True)
+    _progress(event="done", stage="sort", suggestions=len(out["suggestions"]),
+              rejected=len(out["rejected"]), total=1, done=1)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="novella_pipeline", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -334,6 +347,12 @@ def main(argv=None):
                      help="print the template for a voice session to fill in, "
                           "novella or audio")
     s.set_defaults(fn=cmd_parse_brief)
+
+    s = sub.add_parser("sort-brief", help="paid: sort a brief's unplaced text into its "
+                                          "template (the Briefs page runs this as a job)")
+    s.add_argument("request", help="the request JSON the review server wrote")
+    s.add_argument("--out", required=True, help="where to write the suggestions JSON")
+    s.set_defaults(fn=cmd_sort_brief)
 
     args = p.parse_args(argv)
     cfgmod.load_env()

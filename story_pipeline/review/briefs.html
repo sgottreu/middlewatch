@@ -53,6 +53,10 @@
   .committed .mono { overflow-wrap:anywhere; }
   .chip.done { color:var(--ok); border-color:rgba(126,160,90,.5); }
   .chip.bad { color:var(--danger); border-color:var(--danger); }
+  .sugg { border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin:0 0 8px; }
+  .sugg.accepted { border-color:rgba(126,160,90,.6); }
+  .sugg.dropped { opacity:.55; }
+  .sugg.bad { border-color:var(--danger); }
   .unplaced { border:1px dashed var(--line); border-radius:8px; padding:8px 10px; margin:0 0 10px; }
   @media (max-width: 760px) {
     .two { grid-template-columns:minmax(0, 1fr); }
@@ -93,6 +97,7 @@ let OPT = { bibles: [], genres: [], novella_lengths: [], audio_lengths: [] };
 let P = null;            // the last parse: form, fields, unplaced, settings…
 let saved = null;        // the saved audio brief's name, for its ideator job
 let timer = null;
+let sortSlug = null;     // the brief whose sort job the panel follows
 
 const job = MW.jobPanel($("job"), {
   urls: () => ({ job: `/api/brief/saved/${saved}/job`, log: `/api/brief/saved/${saved}/log`,
@@ -102,6 +107,8 @@ const job = MW.jobPanel($("job"), {
                  `Ideator — ${j.state}`,
   onDone: j => toast(j.state === "done" ? "Outline written." : "The ideator stopped.", j.state !== "done"),
 });
+
+let sortJob = null;      // made per form render: its element is inside #result
 
 const words = t => (String(t || "").match(/\S+/g) || []).length;
 const options = (list, pick, blank) => (blank ? `<option value="">${esc(blank)}</option>` : "") +
@@ -202,7 +209,8 @@ function show() {
         <section class="panel"><h3>Under the title</h3>
           <textarea class="field" id="intro" aria-label="Under the title">${esc(P.intro)}</textarea></section>
         <section class="panel"><h3>Sections</h3>${fields}</section>
-        <section class="panel"><h3>Unplaced text</h3><div id="unplacedBox"></div></section>
+        <section class="panel"><h3>Unplaced text</h3><div id="unplacedBox"></div>
+          <div id="sortGoBox"></div><div id="sortJob"></div><div id="sortBox"></div></section>
         <section class="panel">
           <p class="row"><button class="primary" id="saveGo">${P.form === "novella" ? "Create the novella" : "Save the brief"}</button>
             <span class="small muted">Free. ${P.form === "novella" ? "Makes the book in novellas/ with this as its brief.md." : "Writes the file; running the ideator is a separate, paid step."}</span></p>
@@ -221,10 +229,18 @@ function show() {
   document.querySelectorAll("textarea.field[data-field]").forEach(t => t.addEventListener("input", () => {
     const sec = t.closest(".sec"), empty = !t.value.trim();
     sec.classList.toggle("empty", empty); sec.querySelector(".chip.empty").hidden = !empty;
+    showSortGo();
     later();
   }));
   ["intro", "sTitle", "sSeries", "sName"].forEach(id => $(id) && $(id).addEventListener("input", later));
   ["sBible", "sLength"].forEach(id => $(id) && $(id).addEventListener("change", recheck));
+  sortJob = MW.jobPanel($("sortJob"), {
+    urls: () => ({ job: `/api/brief/sort/${sortSlug}/job`, log: `/api/brief/sort/${sortSlug}/log`,
+                   cancel: `/api/brief/sort/${sortSlug}/cancel` }),
+    describe: j => j.state === "running" ? "Sorting the unplaced text…" :
+                   j.state === "done" ? "Sorted. Accept or reject each suggestion below." : `Sort — ${j.state}`,
+    onDone: j => { if (j.state === "done" && !j.failed) loadSuggestions(); else toast("The sort stopped.", true); },
+  });
   showUnplaced();
   $("checkGo").onclick = recheck;
   $("saveGo").onclick = save;
@@ -245,12 +261,82 @@ function showUnplaced() {
           <button class="quiet" data-copy="${i}">Copy</button></div>
       </div>`).join("") + '<p class="small muted">Left here, unplaced text is saved after the template\'s sections under its own heading.</p>'
     : '<p class="small muted">Nothing: every heading matched a section.</p>';
+  showSortGo();
   document.querySelectorAll("[data-to]").forEach(s => s.onchange = () => moveTo(Number(s.dataset.to), s.value));
   document.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
     const u = P.unplaced[Number(b.dataset.copy)];
     try { await navigator.clipboard.writeText(u.text); toast("Copied."); }
     catch (e) { toast("Couldn't copy here; select the text instead.", true); }
   });
+}
+
+// --------------------------------------------------------------- the paid sort
+
+function emptySections() {
+  return [...document.querySelectorAll("textarea.field[data-field]")].filter(t => !t.value.trim()).length;
+}
+
+// Offered only when there is something to sort and somewhere for it to go.
+function showSortGo() {
+  const box = $("sortGoBox");
+  if (!box) return;
+  if (!P.unplaced.some(u => u.text.trim()) || !emptySections()) { box.innerHTML = ""; return; }
+  box.innerHTML = `<p class="row"><button id="sortGo">Sort it with the model</button>
+      <span class="small muted">Paid: one model call. Press twice. It suggests where each piece of the unplaced text goes; nothing changes until you accept it.</span></p>`;
+  $("sortGo").onclick = ev => armed(ev.currentTarget, "Confirm — paid call", startSort);
+}
+
+async function startSort() {
+  const body = gather();
+  body.slug = (P.imported_from && P.imported_from.slug) || body.name || "";
+  body.genre = (P.settings && P.settings.genre) || "";
+  try {
+    const r = await api(`/api/brief/sort`, body);
+    sortSlug = r.slug;
+    $("sortBox").innerHTML = "";
+    sortJob.started(r.job);
+  } catch (e) { toast(e.message, true); }
+}
+
+let SUGG = null;
+
+async function loadSuggestions() {
+  try { SUGG = await api(`/api/brief/sort/${sortSlug}/result`); showSuggestions(); }
+  catch (e) { toast(e.message, true); }
+}
+
+function showSuggestions() {
+  const ok = SUGG.suggestions.map((s, i) => `<div class="sugg${s.state === "accepted" ? " accepted" : s.state === "rejected" ? " dropped" : ""}">
+      <div class="row"><b class="grow">→ ${esc(s.section)}</b>
+        ${s.adds_to_filled ? '<span class="chip">adds to what is there</span>' : ""}
+        ${s.state ? `<span class="chip">${s.state}</span>` : `<button class="primary" data-accept="${i}">Accept</button><button class="quiet" data-reject="${i}">Reject</button>`}</div>
+      <pre class="block">${esc(s.text)}</pre>${s.why ? `<p class="small muted">${esc(s.why)}</p>` : ""}
+    </div>`).join("");
+  const bad = SUGG.rejected.map(s => `<div class="sugg bad"><div class="row"><b class="grow">✗ ${esc(s.section || "?")}</b>
+      <span class="chip bad">rejected</span></div><p class="small" style="color:var(--danger)">${esc(s.problem)}</p>
+      <pre class="block">${esc(s.text)}</pre></div>`).join("");
+  $("sortBox").innerHTML = `<h3>Suggestions</h3>` +
+    (ok || '<p class="small muted">The model placed nothing; the text stays unplaced.</p>') +
+    (bad ? `<h3>Rejected</h3><p class="small muted">Not offered: these don't come from the brief, or name no section.</p>${bad}` : "");
+  document.querySelectorAll("[data-accept]").forEach(b => b.onclick = () => accept(Number(b.dataset.accept)));
+  document.querySelectorAll("[data-reject]").forEach(b => b.onclick = () => { SUGG.suggestions[Number(b.dataset.reject)].state = "rejected"; showSuggestions(); });
+}
+
+// Accepting adds the piece after what the section holds (never replacing
+// it) and takes it off its unplaced block. The server does it, and refuses a
+// piece that isn't from the brief.
+async function accept(i) {
+  const s = SUGG.suggestions[i], form = gather();
+  try {
+    const r = await api(`/api/brief/sort/${sortSlug}/accept`,
+                        { fields: form.fields, unplaced: P.unplaced, suggestion: s });
+    const t = document.querySelector(`textarea[data-field="${CSS.escape(r.section)}"]`);
+    t.value = r.fields[r.section];
+    t.dispatchEvent(new Event("input"));
+    P.unplaced = r.unplaced;
+    s.state = "accepted";
+    showUnplaced(); showSuggestions(); recheck();
+  } catch (e) { toast(e.message, true); }
 }
 
 // Unplaced text appended to a section, and taken off the unplaced list.

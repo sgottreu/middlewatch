@@ -123,8 +123,9 @@ def test_every_api_url_on_the_page_is_a_route(client, no_paid):
     urls = set(re.findall(r"`(/api/brief[^`]*)`", PAGE.read_text()))
     assert len(urls) >= 7
     for url in urls:
-        real = url.replace("${saved}", "nope")
-        post = any(real.endswith(x) for x in ("/parse", "/check", "/save", "/import", "/run", "/cancel"))
+        real = url.replace("${saved}", "nope").replace("${sortSlug}", "nope")
+        post = any(real.endswith(x) for x in ("/parse", "/check", "/save", "/import", "/run",
+                                              "/cancel", "/sort", "/accept"))
         r = client.post(real, {}) if post else client.get(real)
         assert not (r.status == 404 and r.json == {"error": "not found"}), url
         assert r.status != 500, (url, r.text)
