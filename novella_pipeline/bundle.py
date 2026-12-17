@@ -30,12 +30,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from . import lengths
 from .workflow import (Stage, TransitionError, can_approve, can_draft, can_edit,
                        can_review, send_back, stage_after_edit)
 
 PIPELINE = "novella"
 DEFAULT_CHAPTER_WORDS = 3000
-DEFAULT_BOOK_WORDS = 30000
 _SLUG = re.compile(r"[a-z0-9][a-z0-9-]*")
 
 
@@ -199,7 +199,11 @@ class Bundle:
     @classmethod
     def create(cls, novellas_dir: str | Path, title: str, series: str,
                genre: str = "", bible: str = "", slug: str | None = None,
-               target_words: int = DEFAULT_BOOK_WORDS) -> "Bundle":
+               target_words: int | None = None,
+               length: str | None = None) -> "Bundle":
+        """A new book. `length` (lengths.LENGTHS, default novella) is pinned with
+        the target, which defaults to that length's default_words."""
+        spec = lengths.spec(length)
         if not (title or "").strip():
             raise NovellaError("A novella needs a title.")
         if not (series or "").strip():
@@ -223,7 +227,8 @@ class Bundle:
             # Pinned at creation so a ledger row says what the book was then.
             "pinned": {"title": title.strip(), "series": series.strip(),
                        "series_dir": series_dir, "genre": genre or "",
-                       "bible": bible or "", "target_words": int(target_words)},
+                       "bible": bible or "", "length": spec["name"],
+                       "target_words": int(target_words or spec["default_words"])},
             "chapters": [],
             "spend": {},
         })

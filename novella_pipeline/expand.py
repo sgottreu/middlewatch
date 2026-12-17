@@ -4,8 +4,8 @@ Free: no model is called. The story's outline.json becomes the novella's
 brief.md (title, logline, promise, setting, genre and subgenre, tropes, cast
 with roles, and every chapter's beats as source material), the story's bible
 is pinned, and the manifest records `source_story`. The outliner is then run
-on the new book separately (`cli outline`), which plans 10-16 chapters from
-that brief.
+on the new book separately (`cli outline`), which plans the chapters its
+length allows (`lengths.py`: 10-16 for a novella, 15-20 for a short novel).
 
 The source story is only read. Its files are opened directly rather than
 through story_pipeline.bundle.Bundle.open, which creates missing folders.
@@ -20,7 +20,7 @@ from typing import Any
 from story_pipeline import bibles
 
 from . import bundle
-from .bundle import DEFAULT_BOOK_WORDS, Bundle, NovellaError
+from .bundle import Bundle, NovellaError
 
 
 def read_story(path: str | Path) -> tuple[dict, dict]:
@@ -86,7 +86,7 @@ def brief_md(title: str, story_ref: str, manifest: dict, o: dict) -> str:
 
 def expand(cfg: dict, story_path: str | Path, series: str | None = None,
            title: str | None = None, slug: str | None = None,
-           target_words: int = DEFAULT_BOOK_WORDS) -> Bundle:
+           target_words: int | None = None, length: str | None = None) -> Bundle:
     root = Path(story_path)
     manifest, o = read_story(root)
     p = manifest.get("pinned", {})
@@ -98,7 +98,7 @@ def expand(cfg: dict, story_path: str | Path, series: str | None = None,
     genre = o.get("genre") or p.get("genre") or (bible.genre if bible else "")
     b = Bundle.create(cfg.get("novellas_dir") or "novellas", title, series,
                       genre=genre, bible=bible_name, slug=slug,
-                      target_words=target_words)
+                      target_words=target_words, length=length)
     ref = f"{root.parent.name}/{root.name}"
     b.brief_path.write_text(brief_md(title, ref, manifest, o))
     m = b.manifest()

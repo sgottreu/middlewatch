@@ -18,7 +18,7 @@ def test_create_layout_and_manifest(book, repo_root):
     assert m["pipeline"] == "novella" and m["slug"] == "glasswood"
     assert m["pinned"] == {"title": "Glasswood", "series": "Glass Roads",
                            "series_dir": "glass-roads", "genre": "fantasy",
-                           "bible": "glass", "target_words": 30000}
+                           "bible": "glass", "length": "novella", "target_words": 30000}
     assert (book.root / "chapters").is_dir() and (book.root / "drafts").is_dir()
     assert book.beats(1).startswith("- Garret")
     assert book.stage(1) == Stage.OUTLINED
