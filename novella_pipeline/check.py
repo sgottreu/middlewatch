@@ -17,6 +17,15 @@ chapters fit `outliner.validate`; chapter 1 has beats; and the lengths the
 brief asks for, and the book's pinned target, fit the outliner's limits.
 
     python3 -m novella_pipeline.cli check <bundle>
+    python3 -m novella_pipeline.cli check <brief.md> [--section NAME] [--bible NAME]
+
+A plain Markdown brief (an idea not yet made into a bundle) gets the same two
+groups. `--section` picks one book's heading out of a larger file (e.g. the
+Mirrorvale section of the ideas doc), and `--bible` names the bible it would
+use. Its headings may be at any level below the title, a few common names
+stand in for the brief's own (Cast for Main Characters, Ending for Intended
+Ending), and the cast may be a table. With no bundle there is no outline,
+chapter 1 or pinned target yet, and the report says so.
 
 Nothing is written. The bible built from the brief lives only in a temporary
 folder.
@@ -64,6 +73,16 @@ BIBLE_LABELS = {"recurring_cast": "recurring cast",
                 "overview": "overview (what the series is)"}
 BIBLE_SKIP = ("series", "genre", "canon")   # pinned, or reported by validate
 
+# Other names a brief may use for a section, for briefs not written from the
+# template (an idea in a notes file). Matched case-insensitively.
+SECTION_ALIASES = {
+    "Main Characters": ("cast", "characters", "main cast"),
+    "Intended Ending": ("ending", "the ending"),
+    "Point of View and Tense": ("point of view", "pov"),
+    "Central Conflict and Stakes": ("central conflict", "conflict", "stakes"),
+    "Promise to the Reader": ("promise",),
+}
+
 
 @dataclass
 class Finding:
@@ -105,26 +124,38 @@ class Report:
 # --------------------------------------------------------------------------- #
 
 
+_HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
+
+
 def brief_sections(text: str) -> dict[str, str]:
-    """`## Heading` -> its body, guidance comments removed. Keys keep the
-    heading as written; `section` looks them up case-insensitively."""
+    """Section heading -> its body, guidance comments removed. Sections are
+    the shallowest headings below the title (`##` in a bundle's brief, maybe
+    `###` in a notes file); deeper headings stay in their section's body.
+    Keys keep the heading as written; `section` looks them up."""
+    lines = strip_comments(text).splitlines()
+    levels = [len(m.group(1)) for m in map(_HEADING.match, lines) if m]
+    top = min((n for n in levels if n >= 2), default=2)
     out: dict[str, list[str]] = {}
     cur = None
-    for line in strip_comments(text).splitlines():
-        m = re.match(r"^##(?!#)\s+(.+?)\s*$", line)
-        if m:
-            cur = m.group(1).strip()
-            out[cur] = []
+    for line in lines:
+        m = _HEADING.match(line)
+        if m and len(m.group(1)) <= top:
+            cur = m.group(2).strip() if len(m.group(1)) == top else None
+            if cur is not None:
+                out[cur] = []
         elif cur is not None:
             out[cur].append(line)
     return {k: "\n".join(v).strip() for k, v in out.items()}
 
 
 def section(secs: dict[str, str], heading: str) -> str | None:
-    """The body of a section, "" if it is empty, None if there is no heading."""
-    for k, v in secs.items():
-        if k.lower() == heading.lower():
-            return v if brief_body(v) else ""
+    """The body of a section, "" if it is empty, None if there is no heading.
+    The brief's own heading wins over an alias."""
+    names = [heading.lower(), *SECTION_ALIASES.get(heading, ())]
+    for name in names:
+        for k, v in secs.items():
+            if k.lower() == name:
+                return v if brief_body(v) else ""
     return None
 
 
@@ -143,14 +174,42 @@ def _genre_of(text: str) -> str:
     return head
 
 
+def _genre_named(text: str) -> str:
+    """An installed genre named in so many words ("a cozy fantasy novel")."""
+    for g in genres.available():
+        if re.search(rf"\b{re.escape(g)}\b", text or "", re.I):
+            return g
+    return ""
+
+
 _CAST = re.compile(r"^[-*]\s+\*\*(.+?)\*\*\s*(?:\(([^)]*)\))?\s*(.*)$")
+
+
+def _cast_row(line: str) -> dict | None:
+    """A cast table row, `| Name | Role |`, or None for a header, a rule or
+    anything else."""
+    if not line.strip().startswith("|"):
+        return None
+    cells = [c.strip() for c in line.strip().strip("|").split("|")]
+    name = cells[0].strip("* ") if cells else ""
+    if (not name or re.fullmatch(r":?-{2,}:?", name)
+            or name.lower() in ("character", "characters", "name", "who")):
+        return None
+    role = cells[1] if len(cells) > 1 else ""
+    return {"name": name, "role": role, "age": "", "station": [],
+            "recurring": "recurring" in " ".join(cells[1:]).lower(), "lines": []}
 
 
 def _cast_entries(text: str) -> list[dict]:
     """Main Characters bullets: `- **Name** (role, age N, station) — recurring`,
-    with any indented lines under them kept as they are."""
+    with any indented lines under them kept as they are; or a table whose
+    first column is the name and second the role."""
     out: list[dict] = []
     for line in (text or "").splitlines():
+        row = _cast_row(line)
+        if row:
+            out.append(row)
+            continue
         m = _CAST.match(line)
         if m:
             parts = [p.strip() for p in (m.group(2) or "").split(",") if p.strip()]
@@ -175,7 +234,8 @@ def draft_from_brief(b: Bundle, secs: dict[str, str]) -> str:
     """The bible draft this brief would make, in the form `bible promote`
     reads. Recurring cast: the characters marked recurring, or every main
     character when none is (a new series' first book)."""
-    genre = b.pinned("genre") or _genre_of(section(secs, "Genre") or "")
+    genre = (b.pinned("genre") or _genre_of(section(secs, "Genre") or "")
+             or _genre_named(getattr(b, "intro", "")))
     series = b.pinned("series") or b.title
     out = [f"# {series}", ""]
     if genre:
@@ -207,6 +267,61 @@ def draft_from_brief(b: Bundle, secs: dict[str, str]) -> str:
     return "\n".join(out).rstrip() + "\n"
 
 
+class PlainBrief:
+    """A brief in a Markdown file, not yet a bundle. Stands in for a Bundle
+    where the checks only need the brief and the bible."""
+
+    def __init__(self, path: str | Path, section_name: str | None = None,
+                 bible: str = ""):
+        self.root = Path(path)
+        text = self.root.read_text()
+        heading = ""
+        if section_name:
+            heading, text = extract_section(text, section_name, self.root)
+        self.text = text
+        self.title = _plain_title(text, heading, self.root)
+        self.intro = _intro(text)
+        self._bible = bible or ""
+
+    def pinned(self, key: str, default=None):
+        return self._bible if key == "bible" else default
+
+
+def extract_section(text: str, name: str, path: Path) -> tuple[str, str]:
+    """(heading, body) of the first heading that starts with `name`, up to
+    the next heading of the same level or above."""
+    lines = text.splitlines()
+    heads = [(i, len(m.group(1)), m.group(2).strip())
+             for i, m in ((i, _HEADING.match(l)) for i, l in enumerate(lines)) if m]
+    for j, (i, level, title) in enumerate(heads):
+        if title.lower().startswith(name.strip().lower()):
+            end = next((k for k, lv, _ in heads[j + 1:] if lv <= level), len(lines))
+            return title, "\n".join(lines[i + 1:end]).strip() + "\n"
+    names = ", ".join(t for _, lv, t in heads if lv == 2) or "none"
+    raise ValueError(f"no heading starting {name!r} in {path} (## headings: {names})")
+
+
+def _plain_title(text: str, heading: str, path: Path) -> str:
+    if not heading:
+        m = next((m for m in map(_HEADING.match, text.splitlines())
+                  if m and len(m.group(1)) == 1), None)
+        heading = m.group(2) if m else path.stem.replace("-", " ").title()
+    heading = re.sub(r":\s*Story Brief$", "", heading, flags=re.I)
+    return re.sub(r"\s*\([^)]*\)\s*$", "", heading).strip()
+
+
+def _intro(text: str) -> str:
+    """What comes before the brief's first section heading."""
+    out = []
+    for line in strip_comments(text).splitlines():
+        m = _HEADING.match(line)
+        if m and len(m.group(1)) >= 2:
+            break
+        if not m:
+            out.append(line)
+    return "\n".join(out).strip()
+
+
 def bible_parts() -> list[str]:
     """The parts of a bible `bible new --example` scaffolds, in its order:
     frontmatter keys, the overview under the `#` title, then each `##`."""
@@ -236,14 +351,30 @@ def _from_missing(r: bible_missing.Report, fix_where: str, source: str) -> list[
             if source == "brief" and not error:
                 continue          # draft-layout advice; bible_coverage covers the brief
             out.append(_item_finding(item, error, fix_where, source))
+        if source == "brief" and not error:
+            out += _cast_gaps(r, tier)
+            continue
         for who, tiers in r.cast.items():
             if tiers[tier]:
-                fix = (f"Add the lines under {who} in the brief's ## Main Characters "
-                       "(e.g. `  - Gender: female`, `  - Appearance: ...`)."
-                       if source == "brief" and not error else
-                       f"Fix {who} in {fix_where}.")
-                out.append(Finding(error, f"cast {who!r}", ", ".join(tiers[tier]), fix))
+                out.append(Finding(error, f"cast {who!r}", ", ".join(tiers[tier]),
+                                   f"Fix {who} in {fix_where}."))
     return out
+
+
+def _cast_gaps(r: bible_missing.Report, tier: str) -> list[Finding]:
+    """Characters missing the same fields, as one warning each set: a brief
+    often names a dozen people with none of the bible's fields yet."""
+    groups: dict[tuple, list[str]] = {}
+    for who, tiers in r.cast.items():
+        if tiers[tier]:
+            key = tuple(f.replace(" (only guessed)", "") for f in tiers[tier])
+            groups.setdefault(key, []).append(who)
+    fix = ("Give each a `- **Name** (role, age N, station)` bullet in the brief's "
+           "Main Characters, with lines under it such as `  - Gender: female` and "
+           "`  - Appearance: ...`.")
+    return [Finding(False, "cast", f"{', '.join(who)}: the bible will want "
+                    f"{', '.join(fields)}", fix)
+            for fields, who in groups.items()]
 
 
 def _item_finding(item: str, error: bool, fix_where: str, source: str) -> Finding:
@@ -295,7 +426,8 @@ def bible_findings(b: Bundle, cfg: dict, secs: dict[str, str]) -> tuple[str, lis
                 f"it can be promoted (`python3 -m story_pipeline.cli bible missing "
                 f"{name}` has the full checklist):",
                 _from_missing(r, where, "draft"))
-    note = ("No bible is pinned" if not name else f"No bible or draft {name!r} in {bdir}/")
+    none = "No bible named" if isinstance(b, PlainBrief) else "No bible is pinned"
+    note = none if not name else f"No bible or draft {name!r} in {bdir}/"
     with tempfile.TemporaryDirectory() as tmp:
         stem = "from-brief"
         p = bp.draft_path(stem, tmp)
@@ -319,6 +451,10 @@ def bible_ready(b: Bundle, cfg: dict) -> list[Finding]:
     bdir = cfg.get("bibles_dir") or "bibles"
     name = b.pinned("bible") or ""
     if not name:
+        if isinstance(b, PlainBrief):
+            return [Finding(True, "bible", "no bible named",
+                            "Pass `--bible NAME` to check against an existing bible, "
+                            "and create the novella with `cli new --bible NAME`.")]
         return [Finding(True, "bible", "no bible is pinned",
                         "Create the novella with `--bible NAME`, or set "
                         f"`pinned.bible` in {b.manifest_path} to a promoted bible.")]
@@ -337,8 +473,8 @@ def bible_ready(b: Bundle, cfg: dict) -> list[Finding]:
             for p in bibles.validate(path, cfg)]
 
 
-def brief_ready(b: Bundle, secs: dict[str, str]) -> list[Finding]:
-    if not b.brief_path.exists():
+def brief_ready(b, secs: dict[str, str]) -> list[Finding]:
+    if isinstance(b, Bundle) and not b.brief_path.exists():
         return [Finding(True, "brief", f"no {b.brief_path}",
                         "Recreate the bundle, or write brief.md with the sections "
                         "`novella_pipeline.cli new` writes.")]
@@ -350,7 +486,7 @@ def brief_ready(b: Bundle, secs: dict[str, str]) -> list[Finding]:
         body = section(secs, heading)
         if body is None:
             out.append(Finding(need, "brief", f"no ## {heading} section",
-                               f"Add `## {heading}` to brief.md and fill it in."))
+                               f"Add `## {heading}` to the brief and fill it in."))
         elif not body:
             out.append(Finding(need, "brief", f"## {heading} is empty",
                                "Fill it in (the guidance note under the heading says "
@@ -405,6 +541,17 @@ def outline_ready(b: Bundle, cfg: dict) -> list[Finding]:
     return out
 
 
+def no_bundle(b: PlainBrief) -> list[Finding]:
+    """A plain brief has no outline, chapters or pinned target yet."""
+    series = f' --series "{b.title}"'
+    bible = f" --bible {b.pinned('bible')}" if b.pinned("bible") else ""
+    return [Finding(True, "outline", "no bundle yet, so no outline and no chapter 1",
+                    f'Create it with `python3 -m novella_pipeline.cli new --title '
+                    f'"{b.title}"{series}{bible} --target-words N`, put this brief in '
+                    "its brief.md, then run the outliner (paid) or add chapters "
+                    "with `cli beats`.")]
+
+
 def chapter_one_ready(b: Bundle) -> list[Finding]:
     one = next((c for c in b.chapters() if c["n"] == 1), None)
     if one is None:
@@ -448,17 +595,19 @@ def _span(lo: int, hi: int, unit: str) -> str:
     return f"{lo:,} {unit}" if lo == hi else f"{lo:,} to {hi:,} {unit}"
 
 
-def lengths_ready(b: Bundle) -> list[Finding]:
+def lengths_ready(b, text: str) -> list[Finding]:
+    """The lengths the brief asks for against the outliner's limits, and, for
+    a bundle, against its pinned target."""
     out = []
-    pinned = outliner.target_words(b)
-    if not BOOK_MIN <= pinned <= BOOK_MAX:
+    pinned = outliner.target_words(b) if isinstance(b, Bundle) else None
+    if pinned is not None and not BOOK_MIN <= pinned <= BOOK_MAX:
         out.append(Finding(True, "length", f"the book is pinned at {pinned:,} words; "
                            f"the outliner can plan {BOOK_MIN:,} to {BOOK_MAX:,} "
                            f"({CHAPTERS_MIN}-{CHAPTERS_MAX} chapters of "
                            f"{outliner.CHAPTER_FLOOR:,}-{outliner.CHAPTER_CEILING:,})",
                            f"Set `pinned.target_words` in {b.manifest_path} within "
                            "those limits."))
-    chapters, words = asked_lengths(b.brief_path.read_text() if b.brief_path.exists() else "")
+    chapters, words = asked_lengths(text)
     for lo, hi in chapters:
         if lo < CHAPTERS_MIN or hi > CHAPTERS_MAX:
             out.append(Finding(True, "length", f"the brief asks for "
@@ -472,7 +621,8 @@ def lengths_ready(b: Bundle) -> list[Finding]:
                                f"{_span(lo, hi, 'words')}; the outliner can plan "
                                f"{BOOK_MIN:,} to {BOOK_MAX:,}",
                                "Bring the brief within those limits."))
-        elif not lo * (1 - outliner.WORDS_TOLERANCE) <= pinned <= hi * (1 + outliner.WORDS_TOLERANCE):
+        elif pinned is not None and not (lo * (1 - outliner.WORDS_TOLERANCE) <= pinned
+                                         <= hi * (1 + outliner.WORDS_TOLERANCE)):
             out.append(Finding(False, "length", f"the brief asks for "
                                f"{_span(lo, hi, 'words')}, but the book is pinned at "
                                f"{pinned:,}, which is what the outliner plans to",
@@ -490,14 +640,19 @@ def _sorted(found: list[Finding]) -> list[Finding]:
     return [f for f in found if f.error] + [f for f in found if not f.error]
 
 
-def check(b: Bundle, cfg: dict) -> Report:
-    text = b.brief_path.read_text() if b.brief_path.exists() else ""
+def check(b: Bundle | PlainBrief, cfg: dict) -> Report:
+    if isinstance(b, PlainBrief):
+        text = b.text
+    else:
+        text = b.brief_path.read_text() if b.brief_path.exists() else ""
     secs = brief_sections(text)
     r = Report(title=b.title, series=b.pinned("series") or "", root=b.root)
     r.bible_note, found = bible_findings(b, cfg, secs)
     r.bible = _sorted(found)
-    r.writer = _sorted(bible_ready(b, cfg) + brief_ready(b, secs) + outline_ready(b, cfg)
-                       + chapter_one_ready(b) + lengths_ready(b))
+    book = (no_bundle(b) if isinstance(b, PlainBrief)
+            else outline_ready(b, cfg) + chapter_one_ready(b))
+    r.writer = _sorted(bible_ready(b, cfg) + brief_ready(b, secs) + book
+                       + lengths_ready(b, text))
     return r
 
 
@@ -506,7 +661,8 @@ def _count(n: int, word: str) -> str:
 
 
 def format_report(r: Report) -> str:
-    out = [f"{r.title}  [{r.series}]  {r.root}", "", "Before a bible can be created"]
+    series = f"  [{r.series}]" if r.series else "  (plain brief, no bundle)"
+    out = [f"{r.title}{series}  {r.root}", "", "Before a bible can be created"]
     if r.bible_note:
         out.append(f"  {r.bible_note}")
     out += [str(f) for f in r.bible]

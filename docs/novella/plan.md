@@ -221,6 +221,8 @@ bible); `mw-commit-stories` covering `novellas/`; step 7.
 
 ```bash
 python3 -m novella_pipeline.cli check <bundle>     # free; exits 1 when anything blocks
+python3 -m novella_pipeline.cli check docs/novella/kindle-story-ideas-2026-12-09.md --section Mirrorvale
+python3 -m novella_pipeline.cli check idea.md --bible glass
 ```
 
 `novella_pipeline/check.py` reads the bundle and reports what is still missing,
@@ -249,9 +251,18 @@ in two groups, errors before warnings, each with a `→` fix line, as
     limits (errors). A word range that disagrees with the pinned target is a
     warning.
 
-Not built: checking a plain Markdown brief before `cli new` (asked on the
-issue). The limits are the novella's; when a longer length lands, the checker
-should use the book's own limits.
+**A plain Markdown brief** (an idea before `cli new`) gets the same two
+groups. `--section NAME` takes one book's heading out of a larger file, up to
+the next heading at its level. `--bible NAME` names the bible it would use, as
+`--bible` does for `cli new`. Sections may be at any heading level below the
+title. Cast, Ending, Point of View, Conflict and Promise are accepted for the
+template's own headings, and the cast may be a `| Name | Role |` table. If the
+brief has no Genre section, the genre comes from an installed genre named in
+its opening lines ("a cozy fantasy novel"). With no bundle, the outline,
+chapter 1 and pinned-target checks become one error saying how to create it.
+
+The limits are the novella's. When a longer length lands, the checker should
+use the book's own limits.
 
 ## Known bugs
 

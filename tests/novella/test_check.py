@@ -80,7 +80,7 @@ def test_no_bible_reports_both_groups_and_exits_nonzero(cfg, repo_root, fake_llm
     assert "built from this brief" in r.bible_note
     assert errors(r.bible) == ["canon: the brief has no canon facts for the bible"]
     # bible_missing's recommended cast fields come through as warnings
-    assert any(f.where == "cast 'Garret Vane'" and "gender" in f.message
+    assert any(f.where == "cast" and "Garret Vane" in f.message and "gender" in f.message
                for f in r.bible if not f.error)
     # sections the brief has nothing for, as `bible new --example` lays them out
     assert any("What each story does on its own" in f.message for f in r.bible)
@@ -160,7 +160,7 @@ def test_empty_writer_section_is_an_error(cfg, complete):
 
 def test_missing_section_heading_is_an_error(cfg, complete):
     complete.brief_path.write_text(
-        complete.brief_path.read_text().replace("## Intended Ending", "## Ending"))
+        complete.brief_path.read_text().replace("## Intended Ending", "## Finale"))
     assert "brief: no ## Intended Ending section" in errors(check.check(complete, cfg).writer)
 
 
@@ -239,3 +239,109 @@ def test_pinned_target_outside_limits(cfg, complete):
     complete.write_manifest(m)
     assert any(e.startswith("length: the book is pinned at 120,000")
                for e in errors(check.check(complete, cfg).writer))
+
+
+# ------------------------------------------------------------------ plain briefs
+
+MIRRORVALE = """# Kindle Story Ideas
+
+Intro to the ideas file.
+
+## Mirrorvale (in development)
+
+A standalone cozy fantasy novel, about 50,000 to 60,000 words in 15 to 20 chapters.
+
+### Premise
+
+Wren mends a village's books for a winter.
+
+### Cast
+
+| Character | Role |
+| --- | --- |
+| Wren | Travelling bookbinder |
+| Hester Doyle | Innkeeper |
+
+### Ending
+
+The wizard walks back into the library.
+
+## Possible ideas
+
+### The clockmaker (gaslamp fantasy mystery)
+
+Not this one: 40 chapters.
+"""
+
+
+@pytest.fixture
+def ideas_file(repo_root):
+    p = repo_root / "ideas.md"
+    p.write_text(MIRRORVALE)
+    return p
+
+
+def test_plain_brief_section(cfg, ideas_file, fake_llm):
+    b = check.PlainBrief(ideas_file, "Mirrorvale")
+    assert b.title == "Mirrorvale" and "clockmaker" not in b.text
+    r = check.check(b, cfg)
+    # genre named in the opening line; Cast and Ending stand in for the template's
+    assert "genre: the brief names no installed genre" not in errors(r.bible)
+    assert any("Wren, Hester Doyle" in f.message for f in r.bible if f.where == "cast")
+    errs = errors(r.writer)
+    assert "brief: no ## Genre section" in errs
+    assert not any("Main Characters" in e or "Intended Ending" in e for e in errs)
+    assert "bible: no bible named" in errs
+    assert "outline: no bundle yet, so no outline and no chapter 1" in errs
+    assert ("length: the brief asks for 15 to 20 chapters; the outliner plans 10 to 16"
+            in errs)
+    assert not any("pinned" in f.message for f in r.writer)   # no bundle, no target
+    assert fake_llm.calls == []
+
+
+def test_plain_template_brief_with_a_bible(cfg, bible, repo_root):
+    p = repo_root / "glasswood.md"
+    p.write_text(brief_md("Glasswood", FULL))
+    r = check.check(check.PlainBrief(p, bible=bible), cfg)
+    assert r.title == "Glasswood" and "exists" in r.bible_note and r.bible == []
+    assert errors(r.writer) == ["outline: no bundle yet, so no outline and no chapter 1"]
+
+
+def test_plain_brief_with_a_draft_bible(cfg, sample_draft, repo_root):
+    p = repo_root / "tides.md"
+    p.write_text(brief_md("Tides", FULL))
+    r = check.check(check.PlainBrief(p, bible=sample_draft), cfg)
+    assert "is a draft" in r.bible_note
+    assert any("has not been promoted" in e for e in errors(r.writer))
+    assert not (repo_root / "bibles" / sample_draft / f"{sample_draft}.md").exists()
+
+
+def test_cli_plain_brief(ideas_file, capsys):
+    with pytest.raises(SystemExit) as e:
+        run(ideas_file, "--section", "mirrorvale")
+    assert e.value.code == 1
+    out = capsys.readouterr().out
+    assert out.startswith("Mirrorvale  (plain brief, no bundle)")
+
+
+def test_cli_unknown_section(ideas_file, capsys):
+    with pytest.raises(SystemExit) as e:
+        run(ideas_file, "--section", "Nowhere")
+    assert e.value.code == 1
+    err = capsys.readouterr().err
+    assert "no heading starting 'Nowhere'" in err and "Mirrorvale (in development)" in err
+
+
+def test_cli_brief_options_refused_for_a_bundle(complete, capsys):
+    with pytest.raises(SystemExit):
+        run(complete.root, "--bible", "glass")
+    assert "plain brief" in capsys.readouterr().err
+
+
+def test_sections_at_any_level_and_aliases():
+    secs = check.brief_sections("# T\n\n### Cast\n\nA\n\n#### Sub\n\nB\n\n### Ending\n\nC\n")
+    assert set(secs) == {"Cast", "Ending"} and "#### Sub" in secs["Cast"]
+    assert check.section(secs, "Main Characters").startswith("A")
+    assert check.section(secs, "Intended Ending") == "C"
+    both = check.brief_sections("## Main Characters\n\nown\n\n## Cast\n\nalias\n")
+    assert check.section(both, "Main Characters") == "own"
