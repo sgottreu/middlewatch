@@ -66,11 +66,24 @@ def structure_block(target_words: int | None, spec: dict | None = None) -> str:
     )
 
 
+def subgenres_of(b: Bundle, g: genres.Genre) -> list[str]:
+    """The subgenres a book is: those its brief's Genre line names ("fantasy /
+    cozy mystery"), read live so an edit to the brief reaches the next call."""
+    from .brief_text import brief_sections, section
+    text = _read(b.brief_path) if b.brief_path.exists() else ""
+    line = next((l for l in (section(brief_sections(strip_comments(text)), "Genre") or "").splitlines()
+                 if l.strip()), "")
+    return g.subgenres_named(line.split("/", 1)[1] if "/" in line else line)
+
+
 def _genre(b: Bundle) -> tuple[str, str]:
+    """The genre's label and voice guide, with the guide of any subgenre the
+    brief names that has one of its own (genres/subgenres/, e.g. cozy)."""
     name = b.pinned("genre") or ""
     if not name:
         return "none declared", "(No genre guide: follow the brief and the bible.)"
     g = genres.load(name)
+    g = g.with_subgenres(subgenres_of(b, g))
     return g.meta.get("label", g.name), g.guide
 
 
@@ -100,11 +113,19 @@ def agent_system(name: str, b: Bundle) -> str:
     return out
 
 
+def series_bible(bible: bibles.Bible, ideator: bool = False) -> str:
+    """The bible as a novella agent sees it: the story pipeline's prompt block,
+    then the bible's `novella:` block (series arc, book order, timeline, POV and
+    tense, voice), which only the novella agents get."""
+    block = bible.novella_block()
+    return bible.prompt_block(ideator=ideator) + (("\n\n" + block) if block else "")
+
+
 def canon_block(b: Bundle, cfg: dict) -> str:
     parts = []
     bible = bible_of(b, cfg)
     if bible:
-        parts.append(_tag("series_bible", bible.prompt_block()))
+        parts.append(_tag("series_bible", series_bible(bible)))
     parts.append(_tag("story_brief", strip_comments(_read(b.brief_path))))
     parts.append(_tag("outline", _read(b.outline_path)))
     return "\n\n".join(parts)

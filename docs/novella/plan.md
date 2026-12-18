@@ -68,7 +68,9 @@ pulled out first so the ambience and novella pages don't copy `app.html`.
   beats.
 - Optional `novella:` frontmatter block (series arc, book order, POV/tense,
   word target, timeline, voice notes) — allowed by `validate()`, ignored by the
-  story pipeline. Added when a bible is promoted for novellas.
+  story pipeline. Built in issue #11: the novella agents get it with the series
+  bible, the brief winning; `word_target` is a new book's default target.
+  `docs/story/bible-format.md` documents it.
 
 ## Order
 
@@ -84,8 +86,8 @@ pulled out first so the ambience and novella pages don't copy `app.html`.
 5. ~~In parallel: ambience mixer → bundle/CLI → page; novella bundle/CLI → page~~
    (done 2026-11-25; pages plug in through `server.PLUGINS`).
 6. ~~Ambience concept agent and story-tied mode; novella outliner and "Expand to
-   novella"~~ (done 2026-11-25; the `novella:` frontmatter block waits on a
-   promoted bible).
+   novella"~~ (done 2026-11-25; the `novella:` frontmatter block followed in
+   issue #11).
 7. ~~Import kindle's work; archive the kindle repo~~ (done 2026-11-25). There was
    no Broken Edges novella work to import: kindle held only the 2026-11-09 copy
    of the bible, which the middlewatch draft supersedes, and no stories. Its
@@ -268,6 +270,132 @@ The limits are the book's own (*Book length* below). A plain brief is
 checked as a novella unless `--length` says otherwise. When a brief asks for
 more chapters or words than its length allows and the other length fits,
 the fix line names it.
+
+## Brief parser (issue #23, 2026-12-17)
+
+`python3 -m novella_pipeline.cli parse-brief FILE [--section NAME]
+[--form novella|audio] [--render | --json]` is free. It reads a brief in any
+shape, guesses whether it is a novella or an audio story, and sorts it into
+that template: novella `BRIEF_SECTIONS`, or the audio one in
+`story_pipeline/brief.py`. The code is `novella_pipeline/brief_parse.py`.
+
+- **The guess.**
+  - Novella clues: a word count of 10,000 or more, a number of chapters,
+    "novel", "novella", "Kindle".
+  - Audio clues: minutes, "narration" or "narrated", "episode", "audio", a
+    Length of 15 or 30.
+  - More distinct clues wins, and the result names them ("Guessed novella:
+    '50,000 to 60,000 words', '15 to 20 chapters', 'novel'").
+  - No clues, or a tie, gives "Couldn't tell novella from audio story", with
+    no form. `--form` skips the guess.
+  - "narrator" is not a clue ("an unreliable narrator"), and neither is a bare
+    "chapters" heading.
+- **The sort.**
+  - Headings match as `check` matches them.
+  - `brief_sections`, `section`, `find_section`, `SECTION_ALIASES` and the
+    genre and length rules now live in `novella_pipeline/brief_text.py`, which
+    `check` imports.
+  - Genre comes from the prose when there is no Genre section, by `check`'s
+    rule. An audio brief's Length comes from "a 30-minute story".
+  - Text under any other heading is returned as unplaced, with its heading,
+    and the text before the first heading as the intro.
+- **Output.**
+  - The default is a report: filled, empty and unplaced sections.
+  - `--render` prints the brief in its template's shape, intro under the
+    title and unplaced sections after the template's.
+  - `--json` prints the whole result for the review page (issue #24).
+
+## Brief page (issue #24, 2026-12-17)
+
+The **Briefs** tab of the review UI is `/briefs`: `story_pipeline/review/briefs.html`
+and `brief_api.py`, a plugin like `/novellas`.
+
+1. **Paste.** Paste a brief in any shape, optionally naming one book's section
+   (as `check --section`). A book's section pasted whole, with its own `##`
+   heading, is read as that book: the heading becomes the title.
+2. **Guess.** `brief_parse` guesses the form and the page shows its clues,
+   with a Novella / Audio story switch. "Couldn't tell" waits for a pick, and
+   switching re-sorts the pasted text into the other template.
+3. **Fill in.** One field per section, each with its guidance note, and empty
+   ones highlighted. Unplaced text is listed apart and can be added to a
+   section.
+4. **Check.** A novella gets `check`'s findings, with the length the brief asks
+   for preselected (Mirrorvale: short novel). An audio story gets its empty
+   sections and any genre, subgenre, length or bible `new --brief` would
+   refuse, in the flag's own words. The findings rerun as you edit.
+5. **Save.** Nothing is written until you press Save.
+   - **Novella:** created with `Bundle.create`, with the brief as `brief.md`.
+     The page links to it on `/novellas`.
+   - **Audio story:** written to `audio-briefs/<name>.md` (`audio_briefs_dir`), never
+     under `stories/`. The page shows the `new --brief` command. **Run the ideator**
+     is the page's one paid action: it is armed ("Confirm — paid call") and
+     runs as a job (`brief-<name>`).
+
+## Sorting unplaced text (issue #25, 2026-12-17)
+
+An optional paid step on the Briefs page: a model suggests where a brief's
+unplaced text goes. The code is `novella_pipeline/brief_sort.py`.
+
+- **When.** The page offers **Sort it with the model** only when there is
+  unplaced text and at least one empty section. The button is armed ("Confirm —
+  paid call") and the sort runs as a job (`brief-sort-<slug>`, stage `sort`):
+  `python3 -m novella_pipeline.cli sort-brief REQUEST.json --out SUGGESTIONS.json`.
+  The request and suggestions files live in `runs/brief-sort-<slug>/`.
+- **The call.** One `complete_json` call with `models.brief_sorter`
+  (Sonnet), max 8,000 tokens. It sends the form, the template's sections with
+  their guidance and current text, and the numbered unplaced blocks. The model
+  is told to move Scott's words, never write new ones, and never replace a
+  section's text.
+- **The check.** `vet` rejects any piece that isn't found in the unplaced
+  text (whitespace and list marks don't count, words and punctuation do), or
+  that names no template section. Rejected pieces are shown apart and can't be
+  accepted.
+- **Review.** Each suggestion can be accepted or rejected, and nothing reaches
+  the form until it is accepted. Accepting (`POST /api/brief/sort/<slug>/accept`,
+  free) vets the piece again, adds it after whatever the section holds (never
+  replacing it), and takes it off its unplaced block. Pieces left unaccepted
+  stay unplaced.
+- **Spend.** Kept apart from story and novella spend, as Scott chose: a
+  `brief` pipeline in `ledger.PIPELINES`. Recorded with `spend.record_llm`
+  against `BriefSpend`, because a brief has no manifest yet: stage
+  `brief_sort`, the slug and title the book or story will get, and the form in
+  the notes ("novella brief" / "audio brief"). Token counts also go into the
+  suggestions file.
+
+## Briefs from voice (issue #26, 2026-12-17)
+
+Briefs filled in by voice are committed through a PR, one per file, and the
+Briefs page imports them. `briefs/README.md` is the reference for the format;
+the code is `novella_pipeline/brief_file.py`.
+
+- **Folders.**
+  - `briefs/`: committed briefs only. A PR is the only writer. The server reads
+    it and `mw-commit-stories` leaves it alone.
+  - `audio-briefs/`: audio briefs saved from the page (`audio_briefs_dir`;
+    named `briefs_dir` until #37, and pointed at `briefs/` in #24).
+    `mw-commit-stories` commits it, beside `stories/` and `novellas/`.
+- **Format.** `briefs/<slug>.md`: a YAML header (`form`, `created`; `length`
+  for a novella; optional `bible` for a novella and `source`), then the brief
+  in `brief_parse.render`'s shape. Empty sections are allowed. The parser reads
+  `form` from the header instead of guessing, in `parse-brief` and on the page,
+  pasted or imported.
+- **Commands** (free):
+  - `parse-brief --voice-template novella|audio` prints the template as plain
+    text for a voice session: no tables, comments or Markdown marks; one section
+    at a time, each guidance note as the thing to ask about; the installed
+    genres, lengths and bibles; and the committed format to write at the end.
+    It is built from the same section lists as the parser, and the tests check
+    its closing skeleton passes `--check`.
+  - `parse-brief --check FILE` exits 1 on a bad file name or header and lists
+    the empty sections. For a novella it adds `check`'s findings, which don't
+    fail it.
+- **Page.** A Committed briefs list (title, form, length, date, imported) with
+  Import, which opens the brief in the same form, under the header's form, length
+  and bible. Imported means a novella bundle with the slug exists, or
+  `audio-briefs/<slug>.md` does. Saving an imported novella passes the slug,
+  so the bundle gets it.
+- **The skill** that commits a brief (outside this repo) writes the file, runs
+  `--check`, and on a pass commits on a branch and opens a PR.
 
 ## Book length (issue #14, 2026-12-16)
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import copy
 import os
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +20,14 @@ DEFAULTS: dict[str, Any] = {
     # Novellas: novellas_dir/<series>/<slug>/. Never under stories_dir, whose
     # glob would pick them up as story bundles.
     "novellas_dir": "novellas",
+    # Audio-story briefs saved from the Briefs page: audio_briefs_dir/<name>.md,
+    # read by `new --brief`. Kept out of stories_dir for the same reason, and
+    # apart from committed_briefs_dir, which the server never writes to. Was
+    # `briefs_dir`; load() still reads that name, with a warning (_renamed).
+    "audio_briefs_dir": "audio-briefs",
+    # Committed briefs (one file each, with a form header; see briefs/README.md),
+    # arriving through PRs. The Briefs page lists and imports them, read-only.
+    "committed_briefs_dir": "briefs",
     "bibles_dir": "bibles",
     # Target runtime in minutes. See LENGTHS in agents/text.py for what each
     # setting implies; --length on `new` overrides it per story, and whichever
@@ -40,6 +49,11 @@ DEFAULTS: dict[str, Any] = {
         # Novella outliner: chapters of beats from the brief and bible (10-16 for
         # a novella, 15-20 for a short novel; novella_pipeline/lengths.py).
         "novella_outliner": "claude-opus-5",
+        # Briefs page, optional: sorts a brief's unplaced text into the
+        # template's sections. Sonnet, not the outliner's Opus: it copies text
+        # into place and decides nothing about the book, and every piece is
+        # checked against the brief (novella_pipeline/brief_sort.py).
+        "brief_sorter": "claude-sonnet-5",
         # Ambience concept agent: a scene or story brief -> concept.json layers.
         # Sonnet, as pipeline-design.md proposed: a small structured reply.
         "concept": "claude-sonnet-5",
@@ -62,6 +76,7 @@ DEFAULTS: dict[str, Any] = {
         "novella_writer": 16000,
         "novella_editor": 8000,
         "novella_outliner": 16000,
+        "brief_sorter": 8000,
         "concept": 8000,
     },
     "max_edit_passes": 2,
@@ -191,8 +206,34 @@ def load(path: str | Path | None = None) -> dict[str, Any]:
     cfg = copy.deepcopy(DEFAULTS)
     p = Path(path) if path else Path("config.yaml")
     if p.exists():
-        cfg = _deep_merge(cfg, yaml.safe_load(p.read_text()) or {})
+        cfg = _deep_merge(cfg, _renamed(yaml.safe_load(p.read_text()) or {}, p))
     return _merge_voices(cfg, p)
+
+
+# Top-level keys renamed since config.yaml was first written: old -> new.
+# config.yaml is untracked, so a machine's copy can still use an old name.
+RENAMED = {"briefs_dir": "audio_briefs_dir"}
+
+
+def _renamed(raw: dict, path: Path) -> dict:
+    """Carry an old key over to its new name, with a warning.
+
+    Ignoring it would quietly move where the server saves; refusing it would
+    stop the server over a name. Both names at once is a real conflict, so
+    that refuses.
+    """
+    raw = dict(raw)
+    for old, new in RENAMED.items():
+        if old not in raw:
+            continue
+        if new in raw:
+            raise RuntimeError(
+                f"{path} sets both `{old}` and `{new}`. `{old}` is the old name "
+                f"for `{new}`: delete it.")
+        raw[new] = raw.pop(old)
+        print(f"warning: {path}: `{old}` is now `{new}`; rename it there. "
+              f"Using {raw[new]!r}.", file=sys.stderr)
+    return raw
 
 
 def _merge_voices(cfg: dict, config_path: Path) -> dict:

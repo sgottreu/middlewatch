@@ -19,7 +19,7 @@ from typing import Any
 
 from story_pipeline import bibles
 
-from . import bundle
+from . import bundle, lengths
 from .bundle import Bundle, NovellaError
 
 
@@ -98,7 +98,8 @@ def expand(cfg: dict, story_path: str | Path, series: str | None = None,
     genre = o.get("genre") or p.get("genre") or (bible.genre if bible else "")
     b = Bundle.create(cfg.get("novellas_dir") or "novellas", title, series,
                       genre=genre, bible=bible_name, slug=slug,
-                      target_words=target_words, length=length)
+                      target_words=target_words or lengths.series_target(bible, length),
+                      length=length)
     ref = f"{root.parent.name}/{root.name}"
     b.brief_path.write_text(brief_md(title, ref, manifest, o))
     m = b.manifest()

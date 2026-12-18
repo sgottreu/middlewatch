@@ -34,7 +34,11 @@ RATES_JSON = Path(__file__).with_name("rates.json")
 # Which pipeline produced a cost event. Not derivable after the fact — an
 # ambience slug and a story slug look alike — so it is recorded, validated, and
 # never defaulted. Adding a pipeline means adding it here.
-PIPELINES = ("story", "ambience", "novella")
+#
+# "brief" is spend on the Briefs page before a brief becomes a story or a
+# novella (the optional sort step, novella_pipeline/brief_sort.py), kept apart
+# so it never inflates what a story or book cost to make.
+PIPELINES = ("story", "ambience", "novella", "brief")
 
 COST_FIELDS = [
     "event_id",

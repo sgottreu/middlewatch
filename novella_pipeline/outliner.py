@@ -75,7 +75,7 @@ def user_prompt(b: Bundle, cfg: dict, note: str = "") -> str:
     bible = prompts.bible_of(b, cfg)        # raises before spending if the bible is gone
     if bible:
         # ideator=True: Story Ideas reach the outliner, as they reach the story ideator.
-        parts.append(_tag("series_bible", bible.prompt_block(ideator=True)))
+        parts.append(_tag("series_bible", prompts.series_bible(bible, ideator=True)))
     parts.append(_tag("story_brief", strip_comments(_read(b.brief_path))))
     outline = _read(b.outline_path)
     if _has_body(outline):

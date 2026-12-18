@@ -37,6 +37,15 @@ a string and `--notes-file` reads one from disk. Use the file for anything past 
 sentence or two: a shell string that wraps across lines bakes its own indentation
 into the note, and a file keeps the brief around to re-run later.
 
+`--brief FILE` takes a structured brief instead: `brief new FILE` writes a blank
+one, with a guidance note under each heading. Its Genre (`genre / subgenre`),
+Length and Series Bible sections stand in for those flags, and a flag given on
+the command line still wins. Text under the title leads the notes, and every
+other filled-in section follows it,
+so `--brief` is refused alongside `--notes` or `--notes-file`. An unknown genre
+or length in the brief fails with the same error as the flag; an empty one is
+the flag left out. The template is `BRIEF_SECTIONS` in `story_pipeline/brief.py`.
+
 Use this when you have a premise you want to see executed, when you're writing a
 series and a new story has to fit beside existing ones, or when a previous story
 did something you want done again with different people.

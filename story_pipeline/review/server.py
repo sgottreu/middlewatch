@@ -747,7 +747,7 @@ RELEASERS: dict = {
 # `handler` is the request handler: use handler._json, handler._send and
 # handler._file. A missing module is skipped; an import error inside a module
 # that does exist is raised, so a typo can't silently remove a page.
-PLUGIN_MODULES = ("ambience_api", "novella_api")
+PLUGIN_MODULES = ("ambience_api", "novella_api", "brief_api")
 
 
 def _load_plugins() -> list:

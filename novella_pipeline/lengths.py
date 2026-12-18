@@ -63,6 +63,19 @@ def spec(name: str | None = None) -> dict[str, Any]:
     return {**LENGTHS[key], "name": key}
 
 
+def series_target(bible, length: str | None = None) -> int | None:
+    """A new book's word target from its bible's `novella: word_target`, when
+    that fits the book's length; else None, and the length's default applies.
+    An explicit target (`--target-words`, the page's field) is passed instead
+    of this, so it always wins."""
+    n = getattr(bible, "novella", None) or {}
+    t = n.get("word_target")
+    if isinstance(t, bool) or not isinstance(t, int):
+        return None
+    s = spec(length)
+    return t if s["words_min"] <= t <= s["words_max"] else None
+
+
 def of(b) -> dict[str, Any]:
     """The length a book was created with (a Bundle, or anything with `pinned`)."""
     return spec(b.pinned("length"))

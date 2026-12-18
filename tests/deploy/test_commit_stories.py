@@ -62,6 +62,18 @@ def test_commits_stories_and_novellas_only(box):
     assert git(origin, "log", "--oneline", "main").count("\n") == 2
 
 
+def test_commits_audio_briefs_but_not_committed_briefs(box):
+    repo, _, env, _ = box
+    (repo / "audio-briefs").mkdir()
+    (repo / "audio-briefs" / "lamp.md").write_text("# Lamp: Story Brief\n")
+    (repo / "briefs").mkdir()
+    (repo / "briefs" / "mirrorvale.md").write_text("---\nform: novella\n---\n")
+    r = run(env)
+    assert r.returncode == 0, r.stderr
+    assert git(repo, "show", "--name-only", "--format=", "HEAD").split() == ["audio-briefs/lamp.md"]
+    assert "briefs/mirrorvale.md" in git(repo, "status", "--porcelain", "--untracked-files=all")
+
+
 def test_no_novellas_dir_is_fine(box):
     repo, _, env, _ = box
     (repo / "stories" / "a.md").write_text("changed\n")

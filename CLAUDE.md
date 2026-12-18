@@ -40,9 +40,10 @@ A monorepo with two pipelines and the operations shared between them.
 | Path | What |
 |---|---|
 | `story_pipeline/` | Narrated short fiction → YouTube video. Six stages, then approve and publish (manual, `release.py`). |
-| `ambience_pipeline/` | Long-form soundscapes: `synth/` recipes, `mix.py` (streamed mix, LUFS gate), `bundle.py` (`ambience/<slug>/`, gitignored), `cli.py` (`new --scene`/`--from-story`, `approve`, `sound`, `audition`). Procedural layers only; concept agent not built. Page: `/ambience`. `docs/ambience/index.md` is the wiki. |
+| `ambience_pipeline/` | Long-form soundscapes: `synth/` recipes, `mix.py` (streamed mix, LUFS gate), `bundle.py` (`ambience/<slug>/`, gitignored), `concept.py` (concept agent: brief → `concept.json`, `models.concept`, one retry, ledger `stage=concept`), `cli.py` (`new --scene`/`--from-story` drafts with the agent, `--starter` for free keyword layers; `draft`, `revise --note`, `approve`, `sound`, `status`, `audition`). Procedural layers only. Page: `/ambience`. `docs/ambience/index.md` is the wiki. |
 | `novella_pipeline/` | Kindle novellas: bundles in `novellas/<series>/<slug>/`, chapter stages ported from kindle-novellas, numbered drafts, writer/editor via `story_pipeline.llm`. Page: `/novellas`. Plan: `docs/novella/plan.md`. |
 | `ledger/` | Shared spend and revenue, both pipelines. |
+| `briefs/`, `audio-briefs/` | `briefs/`: committed briefs (form header, `briefs/README.md`), written only by PRs; the server reads them. `audio-briefs/`: audio briefs saved from the Briefs page (`audio_briefs_dir`), committed by `mw-commit-stories`. |
 | `docs/story/`, `docs/ambience/` | Documentation. `docs/story/index.md` is the wiki. |
 | `bibles/`, `stories/`, `config.yaml` | Resolve against cwd — see below. |
 | `voices.yaml` | The voice library (name → ElevenLabs id). Tracked; `config.yaml` is not, and must not hold a `voice_library` too — load refuses. |

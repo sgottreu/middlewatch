@@ -56,7 +56,8 @@ worth reading: a genre file edited next year cannot restate what a story written
 this year cost to make.
 
 `pipeline` is the one label with no default. It is stamped into every manifest by
-`Bundle.create` and validated against `PIPELINES` on the way in, so a caller that
+`Bundle.create` and validated against `PIPELINES` (`story`, `ambience`, `novella`,
+and `brief` for Briefs-page spend before a bundle exists) on the way in, so a caller that
 forgets it raises instead of writing a row. Every other dimension degrades to a
 blank cell, which costs you one line in a report; this one would silently merge
 two channels' economics into a single number that nothing downstream could tell

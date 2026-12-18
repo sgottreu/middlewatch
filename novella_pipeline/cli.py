@@ -11,6 +11,10 @@
     python3 -m novella_pipeline.cli status <bundle>
     python3 -m novella_pipeline.cli check <bundle>                            # free
     python3 -m novella_pipeline.cli check <brief.md> [--section S] [--bible NAME] [--length L]
+    python3 -m novella_pipeline.cli parse-brief <brief.md> [--section S] [--form novella|audio] [--render|--json]  # free
+    python3 -m novella_pipeline.cli parse-brief --check briefs/<slug>.md        # free: a committed brief's format
+    python3 -m novella_pipeline.cli parse-brief --voice-template novella|audio  # free
+    python3 -m novella_pipeline.cli sort-brief REQUEST.json --out SUGGESTIONS.json  # paid: the Briefs page's sort job
 
 <bundle> is a path (novellas/<series>/<slug>) or a bare slug. outline, draft and review
 stream the model's text to stdout as it arrives, which is what the review
@@ -28,6 +32,7 @@ from pathlib import Path
 from story_pipeline import bibles
 from story_pipeline import config as cfgmod
 
+from . import brief_file, brief_parse, brief_sort
 from . import check as checkmod
 from . import expand as expandmod
 from . import outliner, stages
@@ -64,7 +69,9 @@ def cmd_new(args, cfg) -> None:
     genre = args.genre or (bible.meta.get("genre", "") if bible else "")
     b = Bundle.create(cfg.get("novellas_dir") or "novellas", args.title, series,
                       genre=genre, bible=args.bible or "", slug=args.slug,
-                      target_words=args.target_words, length=args.length)
+                      target_words=args.target_words
+                      or lengths.series_target(bible, args.length),
+                      length=args.length)
     print(f"created {b.root}")
     _warn_target(b)
     print("next: write brief.md and outline.md, then add chapter beats "
@@ -203,6 +210,47 @@ def cmd_check(args, cfg) -> None:
         raise SystemExit(1)
 
 
+def cmd_parse_brief(args, cfg) -> None:
+    if args.voice_template:
+        if args.file:
+            raise ValueError("--voice-template takes no brief file")
+        print(brief_file.voice_template(args.voice_template,
+                                        cfg.get("bibles_dir") or "bibles"), end="")
+        return
+    if not args.file:
+        raise ValueError("give a brief file (or --voice-template novella|audio)")
+    if args.check:
+        if args.section or args.form:
+            raise ValueError("--check reads a committed brief whole: its header "
+                             "names the form")
+        ok, report = brief_file.check_report(args.file, cfg)
+        print(report, end="")
+        if not ok:
+            raise SystemExit(1)
+        return
+    r = brief_parse.parse_file(args.file, args.section, args.form)
+    if args.json:
+        print(json.dumps(r.to_dict(), indent=2))
+    elif args.render:
+        if not r.form:
+            raise ValueError(r.verdict + " Pass --form novella or --form audio.")
+        print(brief_parse.render(r), end="")
+    else:
+        print(brief_parse.format_report(r), end="")
+
+
+def cmd_sort_brief(args, cfg) -> None:
+    _progress(event="start", stage="sort", total=1, done=0)
+    print("Sorting the unplaced text into the template…\n", flush=True)
+    out = brief_sort.run_file(cfg, args.request, args.out, on_text=_stream)
+    print(f"\n\n{len(out['suggestions'])} suggestion(s), "
+          f"{len(out['rejected'])} rejected.", flush=True)
+    for r in out["rejected"]:
+        print(f"  rejected ({r['section'] or '?'}): {r['problem']}", flush=True)
+    _progress(event="done", stage="sort", suggestions=len(out["suggestions"]),
+              rejected=len(out["rejected"]), total=1, done=1)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="novella_pipeline", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -283,6 +331,30 @@ def main(argv=None):
     s.add_argument("--length", choices=list(lengths.LENGTHS),
                    help="brief file only: the book length it would be (default novella)")
     s.set_defaults(fn=cmd_check)
+
+    s = sub.add_parser("parse-brief", help="guess novella or audio story and sort a brief "
+                                           "into its template; free")
+    s.add_argument("file", nargs="?", help="a Markdown brief, in any shape")
+    s.add_argument("--section", help="the heading of one book in the file")
+    s.add_argument("--form", choices=brief_parse.FORMS,
+                   help="use this template rather than guessing")
+    out = s.add_mutually_exclusive_group()
+    out.add_argument("--render", action="store_true",
+                     help="print the brief in the template's own shape")
+    out.add_argument("--json", action="store_true", help="print the whole result as JSON")
+    out.add_argument("--check", action="store_true",
+                     help="check a committed brief (briefs/<slug>.md) is in the format: "
+                          "exits 1 if its header is wrong; lists its empty sections")
+    out.add_argument("--voice-template", choices=brief_parse.FORMS, metavar="FORM",
+                     help="print the template for a voice session to fill in, "
+                          "novella or audio")
+    s.set_defaults(fn=cmd_parse_brief)
+
+    s = sub.add_parser("sort-brief", help="paid: sort a brief's unplaced text into its "
+                                          "template (the Briefs page runs this as a job)")
+    s.add_argument("request", help="the request JSON the review server wrote")
+    s.add_argument("--out", required=True, help="where to write the suggestions JSON")
+    s.set_defaults(fn=cmd_sort_brief)
 
     args = p.parse_args(argv)
     cfgmod.load_env()

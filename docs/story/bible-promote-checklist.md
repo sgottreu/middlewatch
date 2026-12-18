@@ -65,28 +65,37 @@ If one heading covers two people, name who each line is for: `- Gender (Tess Rid
 
 ---
 
-## Where each series stands (2026-11-20)
+## Where each series stands (2026-12-17)
+
+From `python3 -m story_pipeline.cli bible missing <name>` and `bible promote <name> --dry-run`.
 
 ### Mapping the Broken Edges (`broken-edges`, fantasy)
 
-- [ ] **Blocking:** add `Genre: fantasy` under the title.
-- [ ] Optional: `Series: Mapping the Broken Edges`.
-- [x] Canon: 4 facts.
-- [x] Cast: 8 characters with their own headings (Garret Marsh, Wren Calloway, Maud Brennick, Jory Brennick, Bram Tolliver, Tobias Finch and Tess Ridley, Matthias Kettering).
-- [ ] For all 8: Gender, Age, Station, Appearance, Dress lines (genders are only guessed so far).
-- [x] Story Ideas section exists.
-- [ ] Consider renaming `## The Documenters` to `## Institutions`. Not required; it's copied as prose either way.
+Promoted: `bibles/broken-edges/broken-edges.md` exists, and the dry run says the bible already matches the draft.
+
+- [x] **Blocking:** nothing missing (`Genre: fantasy` is in).
+- [x] Recommended: nothing missing.
+- [x] Canon: 5 facts.
+- [x] Cast: 8 characters (Garret Marsh, Wren Calloway, Maud Brennick, Jory Brennick, Bram Tolliver, Tobias Finch, Tess Ridley, Matthias Kettering), each with gender.
+- [x] Story Ideas and Series Tropes sections exist.
+- [ ] Optional: a `## Map layout` section.
+- [ ] Optional: an `## Institutions` section. `## The Documenters` is copied as prose either way.
+- [ ] Optional: a `region` for each of the 8 characters.
 
 ### North Star (`north-star`, scifi)
 
-- [ ] **Blocking:** add `Genre: scifi` under the title.
-- [ ] **Blocking:** give Juniper's father and mother real names (both currently "Unnamed"). Check the new names don't sound like "Juniper" or each other.
-- [ ] Optional: `Series: North Star`.
+Not promoted yet (`bibles/north-star/north-star.md` doesn't exist). Nothing blocks a promote; the dry run warns only that Captain has no dress.
+
+- [x] **Blocking:** nothing missing (`Genre: scifi` is in, and the cast has real names).
+- [ ] Recommended: a `Series:` line under the title (would be `Series: North Star`).
+- [ ] Recommended: Captain's age, station and dress. Captain is the dog, so dress may stay empty; the dry run warns, but it doesn't block.
 - [x] Canon: 6 facts.
-- [ ] Decide whether **Captain** (the beagle) is a recurring cast member. If yes, give him `Gender: male` and Appearance; he won't need a narration voice unless he speaks.
-- [ ] For each person: Gender, Age, Station, Appearance, Dress.
-- [ ] Add a `## Story Ideas` section.
-- [ ] Optional: Premise is there; Setting has only `### The Circuit` (Dorsey's, Okafor, the farming planet, the research station). Consider an `## Institutions` section (station co-ops, the Okafor family claim).
+- [x] Cast: 4 (Juniper, Captain, Marcus, Nora), each with gender.
+- [x] Story Ideas and Series Tropes sections exist.
+- [ ] Optional: `### Technology`, `### Magic`, `### Flora and Fauna` and `### Travel and Trade` under Setting.
+- [ ] Optional: `## Regions`, `## Map layout` and `## Institutions` sections.
+- [ ] Optional: a map image (`north-star.map.jpg`) and a layout image (`north-star.layout.png`) beside the draft.
+- [ ] Optional: a `role` and `region` for Juniper, Captain, Marcus and Nora.
 
 ---
 
