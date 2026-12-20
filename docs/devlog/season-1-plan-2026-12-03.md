@@ -1,4 +1,4 @@
-> Exported 2026-12-03 from the claude.ai doc "Middle Watch Devlog: Series Plan and Video Outlines" (https://claude.ai/artifact/PVgVnCkaKL9fpDZDNu1xgk). The doc is the source while plans are still forming; re-export after edits.
+> Exported 2026-12-20 from the claude.ai doc "Middle Watch Devlog: Series Plan and Video Outlines" (https://claude.ai/artifact/PVgVnCkaKL9fpDZDNu1xgk). The doc is the source while plans are still forming; re-export after edits.
 
 # Middle Watch Devlog: Series Plan and Video Outlines
 
@@ -6,7 +6,7 @@ Dec 3, 2026 · @Scott Gottreu
 
 ## Series plan
 
-The devlog lives on the existing Middle Watch channel as its own playlists. It covers three areas, the same three as the brand's Listen / Read / Play: the audio story and ambience pipelines, the novellas, and the games. A first season of 11 videos covers everything built so far, and later episodes follow each project as it ships.
+The devlog lives on the existing Middle Watch channel as its own playlists. It covers three areas, the same three as the brand's Listen / Read / Play: the audio story and ambience pipelines, the novellas, and the games. A first season of 12 videos covers everything built so far, and later episodes follow each project as it ships.
 
 **Playlists**
 
@@ -15,7 +15,7 @@ The devlog lives on the existing Middle Watch channel as its own playlists. It c
 | Devlog: Listen | Story pipeline, voices, ambience, costs | 4 |
 | Devlog: Read | Series canon and the Kindle novellas | 2 |
 | Devlog: Play | Hedgerow Farm, Dockyard, the RPG To-Do App | 3 |
-| Devlog (all) | Every devlog in release order, plus the channel intro and the "AI runs the channel" experiment | 11 |
+| Devlog (all) | Every devlog in release order, plus the channel intro, how the agents build it, and the "AI runs the channel" experiment | 12 |
 
 **Format**
 
@@ -34,7 +34,7 @@ The devlog lives on the existing Middle Watch channel as its own playlists. It c
 
 ## Decisions to firm up
 
-Six choices shape every outline below. The outlines assume the suggested answer, so changing one means a quick pass over them.
+Seven choices shape every outline below. The outlines assume the suggested answer, so changing one means a quick pass over them.
 
 - [x] **Whose voice narrates?** Suggested: your own voice. A devlog is about the maker, and a human voice sets it apart from the AI-narrated stories. The other option is an ElevenLabs voice with a script you write.
 - [x] **Face on camera?** Suggested: no. Screen and voice only, with the Middle Watch amber-on-Prussian look for title cards.
@@ -42,6 +42,7 @@ Six choices shape every outline below. The outlines assume the suggested answer,
 - [x] **Real numbers in the cost video?** Suggested: show real API costs per story, but show revenue only as break-even yes or no, not dollar amounts.
 - [x] **Separate channel later?** Suggested: stay on the one channel. Move the devlogs out only if they start pulling the story audience's recommendations off course.
 - [x] **AI runs the channel: how much control?** Suggested: AI picks, writes and schedules; you approve each upload before it goes public; no money spent without you.
+- [x] **Voice sessions on screen?** Decided: no audio from the voice sessions. You summarize each session in the voiceover, and the screen shows what it produced: the brief or design doc, the filled template, the issues or PR.
 
 ## Voiceover voice
 
@@ -97,15 +98,16 @@ The season starts with the projects that already have the most footage, and puts
 | --- | --- | --- | --- | --- |
 | 1 | What is Middle Watch? Listen, Read, Play | All | 0 | Sets up the channel and the series |
 | 2 | From idea to upload: the AI story pipeline | Listen | 2 | Built and working; lots of footage |
-| 3 | Hedgerow Farm: a farm game built by agents | Play | 4 | Lines up with the itch.io browser release |
-| 4 | Recasting every voice: moving to Eleven v4 | Listen | 6 | Timely: the old Default voices expire Dec 31, 2026 |
-| 5 | Building a world: the North Star canon | Read | 8 | Sets up the novellas and the next audio series |
-| 6 | What does an AI story cost? | Listen | 10 | Needs a few published stories in the ledger |
-| 7 | Dockyard: designing a game by talking it through | Play | 12 | Early build, design story is already rich |
-| 8 | Building the ambience pipeline | Listen | 14 | After the Higgsfield vs Gemini A/B test |
-| 9 | One canon, two formats: the Kindle novellas | Read | 16 | After the agent rules split lands |
-| 10 | The RPG To-Do App: built with AI, heading to iOS | Play | 18 | After the iOS build runs |
-| 11 | I let AI run the channel for a week | All | 20 | Season finale; uses every pipeline |
+| 3 | How the agents build it: dispatcher, builders and pull requests | All | 4 | Built and working; follows on from the story pipeline |
+| 4 | Hedgerow Farm: a farm game built by agents | Play | 6 | Lines up with the itch.io browser release |
+| 5 | Recasting every voice: moving to Eleven v4 | Listen | 8 | Timely: the old Default voices expire Dec 31, 2026 |
+| 6 | Building a world: the North Star canon | Read | 10 | Sets up the novellas and the next audio series |
+| 7 | What does an AI story cost? | Listen | 12 | Needs a few published stories in the ledger |
+| 8 | Dockyard: designing a game by talking it through | Play | 14 | Early build, design story is already rich |
+| 9 | Building the ambience pipeline | Listen | 16 | After the Higgsfield vs Gemini A/B test |
+| 10 | One canon, two formats: the Kindle novellas | Read | 18 | After the agent rules split lands |
+| 11 | The RPG To-Do App: built with AI, heading to iOS | Play | 20 | After the iOS build runs |
+| 12 | I let AI run the channel for a week | All | 22 | Season finale; uses every pipeline |
 
 Week counts from the first upload. If a project slips, swap it with the next one that is ready.
 
@@ -139,13 +141,31 @@ Each outline gives the hook, the segments with rough minutes, what goes on scree
 3. The canon: why shared state lives in a file, not in the agent's memory (2 min)
 4. The review UI tour: outline, chapters, audio, designs, render, approve, publish. Show "Ask the ideator" (3 min)
 5. Arcs: four episodes that each stand alone, plus the free fifth feature-length upload (1.5 min)
-6. Where it still falls short: most of the current audiobooks need some editing by hand, and the narrator voice is generic and doesn't always pronounce names and words correctly. Play one mispronounced line and say plainly that it pulls the listener out of the story. That sets up episode 4 (1.5 min)
+6. Where it still falls short: most of the current audiobooks need some editing by hand, and the narrator voice is generic and doesn't always pronounce names and words correctly. Play one mispronounced line and say plainly that it pulls the listener out of the story. That sets up episode 5 (1.5 min)
 7. What went wrong: pick one real bug, such as the commit that missed `release.py` and left the repo broken for a day (1 min)
 8. What's next and the link to the episode used as the example (1 min)
 
 **On screen:** follow one real story, such as *The Cracked Beam*, through every stage.
 
-### 3. Hedgerow Farm: a farm game built by agents
+### 3. How the agents build it: dispatcher, builders and pull requests
+
+*About 12 min. All playlists.*
+
+**Hook:** I don’t write most of the code anymore. I write requests, and a dispatcher and its builders turn them into tested pull requests. I still decide what ships.
+
+1. The problem: about 5 hours a week, several repos, and agents left alone break things (1 min)
+2. The cast: one dispatcher per repo and builder sessions, opened by `start-agents.sh` from `repos.txt` (1.5 min)
+3. A request becomes issues: the brief-tool request split into five issues (#22 to #26). The dispatcher reads each back, and nothing is filed until you say “go” (2 min)
+4. The builder: takes one issue, branches from `development`, writes tests first and opens a PR (1.5 min)
+5. Review: a throwaway checkout, the full suite (about 2,560 tests), CI, a comment on the PR, the merge into `development`, and the issue closes (2 min)
+6. Guardrails: the dispatcher never edits code and never touches `main`. When a builder passed along “Scott decided…”, the dispatcher held the merge until you confirmed it yourself (1.5 min)
+7. What went wrong: the suite had 13 failures in a fresh checkout until #17 fixed them, and one merge failed after the next hand-off had already gone out (1 min)
+8. Releases are yours: `release.sh` moves `development` into `main`, and `check-main.sh` flagged the one PR that went straight into `main` (1 min)
+9. Close: voice is the front door. Ideas you talk through become the requests (30 sec)
+
+**Before recording:** one release done with `release.sh`; one request recorded live from ask to merge (manual: terminal capture); `gh auth`, deploy keys and any `.env` blurred.
+
+### 4. Hedgerow Farm: a farm game built by agents
 
 *About 12 min. Play.*
 
@@ -161,7 +181,7 @@ Each outline gives the hook, the segments with rough minutes, what goes on scree
 
 **Before recording:** the itch.io page live; the script split into multiple files done, so the code on screen matches what ships.
 
-### 4. Recasting every voice: moving to Eleven v4
+### 5. Recasting every voice: moving to Eleven v4
 
 *About 10 min. Listen.*
 
@@ -176,7 +196,7 @@ Each outline gives the hook, the segments with rough minutes, what goes on scree
 
 **Before recording:** one arc fully recast and re-rendered, for the before-and-after.
 
-### 5. Building a world: the North Star canon
+### 6. Building a world: the North Star canon
 
 *About 10 min. Read.*
 
@@ -191,7 +211,7 @@ Each outline gives the hook, the segments with rough minutes, what goes on scree
 
 **Before recording:** the canon promoted, and portraits for Juniper and Captain generated.
 
-### 6. What does an AI story cost?
+### 7. What does an AI story cost?
 
 *About 10 min. Listen.*
 
@@ -206,22 +226,23 @@ Each outline gives the hook, the segments with rough minutes, what goes on scree
 
 **Before recording:** v4 pricing added to `rates.json`; at least three published stories with a month of revenue imported.
 
-### 7. Dockyard: designing a game by talking it through
+### 8. Dockyard: designing a game by talking it through
 
 *About 10 min. Play.*
 
 **Hook:** A container port game designed out loud, in voice sessions, before a line of code was written.
 
 1. The pitch: run a dockyard for a day, five minutes of real time (1 min)
-2. The crane puzzle: click a box, click where it goes; the pick list; take over by hand (2.5 min)
+2. The crane puzzle: click a box, click where it goes; the pick list; take over by hand (2 min)
 3. Ships, trains and trucks: each with pros and cons, and the box that's in the way (1.5 min)
 4. Cutting scope: management with progression, not a true incremental; weekly upgrades only (2 min)
-5. Art with Higgsfield: flat isometric pieces from generated reference renders (1.5 min)
-6. What's next: chapter one as the free itch.io demo (1.5 min)
+5. How a voice design session works: voice-prep builds a brief from the roadmap and saves it to the Project, you talk it through away from the desk, and the decisions come back as a design doc, then issues. Use the scope cut as the example of a call made out loud (1.5 min)
+6. Art with Higgsfield: flat isometric pieces from generated reference renders (1 min)
+7. What's next: chapter one as the free itch.io demo (1.5 min)
 
 **Before recording:** a playable day with the crane moving boxes.
 
-### 8. Building the ambience pipeline
+### 9. Building the ambience pipeline
 
 *About 10 min. Listen.*
 
@@ -236,21 +257,22 @@ Each outline gives the hook, the segments with rough minutes, what goes on scree
 
 **Before recording:** the A/B test run and one finished ambience published.
 
-### 9. One canon, two formats: the Kindle novellas
+### 10. One canon, two formats: the Kindle novellas
 
 *About 10 min. Read.*
 
 **Hook:** The same world feeds a 15-minute audio story and a 30,000-word novella. The rules are not the same.
 
 1. Why novellas: the Harrow farming stories need more room (1 min)
-2. Global rules vs format rules: what changes between writing for the ear and for the page (3 min)
-3. The human edit: you edit every chapter; the novella editor only suggests (2 min)
-4. Publishing: KDP, the AI disclosure, and Kindle Unlimited exclusivity (2 min)
-5. Short excerpt read aloud, then the link to the book (1.5 min)
+2. From a voice chat to a brief: you talk a novella idea through, the voice-brief skill fills in the template, parse-brief --check shows what’s missing, and the brief lands as a PR and on the Briefs page. What went wrong: Mirrorvale’s check came back with 7 errors before its canon could be written (1.5 min)
+3. Global rules vs format rules: what changes between writing for the ear and for the page (2.5 min)
+4. The human edit: you edit every chapter; the novella editor only suggests (2 min)
+5. Publishing: KDP, the AI disclosure, and Kindle Unlimited exclusivity (2 min)
+6. Short excerpt read aloud, then the link to the book (1.5 min)
 
 **Before recording:** the agent rules split done; the first novella published or on pre-order. Settle whether audio side tales from a novella fit the Select terms.
 
-### 10. The RPG To-Do App: built with AI, heading to iOS
+### 11. The RPG To-Do App: built with AI, heading to iOS
 
 *About 9 min. Play.*
 
@@ -264,7 +286,7 @@ Each outline gives the hook, the segments with rough minutes, what goes on scree
 
 **Before recording:** the iOS build running in the simulator.
 
-### 11. I let AI run the channel for a week
+### 12. I let AI run the channel for a week
 
 *About 14 min. All playlists.*
 
