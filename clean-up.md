@@ -1017,9 +1017,9 @@ The messaging guide is at `brand/messaging.md`, and the design briefs are in
 
 | File | Note |
 | --- | --- |
-| `docs/devlog/season-1-plan-2026-12-03.md` | **New.** Markdown export of the claude.ai doc "Middle Watch Devlog: Series Plan and Video Outlines" (https://claude.ai/artifact/PVgVnCkaKL9fpDZDNu1xgk): playlists, guardrails, voiceover voice, running order and outlines for 11 videos. The doc is the source while plans change; re-export after edits. |
+| `docs/devlog/season-1-plan-2026-12-03.md` | **New.** Markdown export of the claude.ai doc "Middle Watch Devlog: Series Plan and Video Outlines" (https://claude.ai/artifact/PVgVnCkaKL9fpDZDNu1xgk): playlists, guardrails, voiceover voice, running order and outlines for 12 videos. The doc is the source while plans change; re-export after edits. Re-exported 2026-12-20 (#39). |
 
-- [ ] **Supersedes the ideas file.** `docs/devlog/devlog-ideas-2026-11-14.md` is the earlier brainstorm; every idea in it is now an outline in the season plan. Fold anything still wanted into the plan, then delete the ideas file.
+- [x] **Supersedes the ideas file.** `docs/devlog/devlog-ideas-2026-11-14.md` is the earlier brainstorm; every idea in it is now an outline in the season plan. Fold anything still wanted into the plan, then delete the ideas file. Done: the four leftover ideas went into "Later ideas" and the file was deleted 2026-12-04 (§AK).
 - [x] **Terminology.** The devlog plan says "canon" for what the repo calls a "bible" (`bibles/`, `bible.json`). Decided 2026-12-03: "canon" is devlog wording only for now; the repo, docs and code keep "bible".
 - [ ] **Voice guide link.** The plan points to `story_pipeline/prompts/authors/scott-voice.md` for script voice. If devlog scripts get an agent, wire that file into its prompt rather than copying it.
 
@@ -1037,7 +1037,7 @@ change. Approved changes applied in one commit.*
 | `brand/launch-checklist-2026-08-27.html` | Renamed `brand/launch-checklist.html` (§B). |
 | `docs/story/elevenlabs-api-key-permissions-2026-11-14.md` | Merged into `setup.md` §3 ("API key permissions") and a line in `casting.md`, then deleted (§V). |
 | `docs/ambience/pipeline-session-2026-11-14.md` | AB decisions and the open AC conflicts (overlays, motion looping) merged into `pipeline-design.md` ("Carried over from the 2026-11-14 session"), line added to the ambience index, then deleted (§AE). |
-| `docs/devlog/devlog-ideas-2026-11-14.md` | Four leftover ideas added to the season plan's "Later ideas", then deleted (§AJ). The claude.ai season-plan doc doesn't have that section yet. |
+| `docs/devlog/devlog-ideas-2026-11-14.md` | Four leftover ideas added to the season plan's "Later ideas", then deleted (§AJ). |
 | `bibles/broken-edges/broken-edges.notes-2026-11-14.md` | Map prompt (with the no-quotation-marks fix) moved under Open Questions in the draft, so it never reaches an agent; the summary was already in Premise. Deleted. |
 | `ledger/check_rates-2026-11-14.py` | Rewritten against the real `rates.json` (AD), renamed `ledger/check_rates.py`, tests updated, noted in `ledger/README.md` and the ambience index. Its patterns are untested against the live pages. |
 | `docs/story/review-ui-handoff-2026-09-13.md`, `amberlight-review-2026-11-10.md`, `bible-promote-ui-plan-2026-11-19.md`, `bible-template-plan-2026-11-14.md` | Moved to `docs/archive/` (left out of the wiki). |
