@@ -41,6 +41,7 @@ from pathlib import Path
 
 from story_pipeline import bible_missing, bibles, genres
 from story_pipeline import bible_promote as bp
+from story_pipeline.bibles import AUTHOR_NOTES, strip_author_notes
 
 from . import lengths, outliner
 # Heading matching and the genre and length rules are shared with the brief
@@ -57,10 +58,11 @@ from .parsing import bullets
 
 # The brief sections the writer needs filled in (the ones `expand.brief_md`
 # fills or leaves for Scott). The rest of BRIEF_SECTIONS warn when empty,
-# except the open questions, which a standalone book may well not have.
+# except the ones a book may well not have or need.
 WRITER_SECTIONS = ("Premise", "Genre", "Main Characters", "Setting", "Tone",
                    "Point of View and Tense", "Intended Ending")
-OPTIONAL_SECTIONS = ("Open Questions This Book May Settle",)
+OPTIONAL_SECTIONS = ("Open Questions This Book May Settle", "Chapter Ideas",
+                     "Story Items", AUTHOR_NOTES)
 
 
 # Each part of a bible, as `bible new --example` scaffolds it, and the brief
@@ -201,6 +203,11 @@ def draft_from_brief(b: Bundle, secs: dict[str, str]) -> str:
         body = section(secs, heading)
         if body:
             out += [f"## {title}", "", body, ""]
+    # Carried so the notes stay with the story; `bible promote` leaves them in
+    # the draft and no agent sees them.
+    notes = section(secs, AUTHOR_NOTES)
+    if notes:
+        out += [f"## {AUTHOR_NOTES}", "", notes, ""]
     return "\n".join(out).rstrip() + "\n"
 
 
@@ -558,7 +565,7 @@ def check(b: Bundle | PlainBrief, cfg: dict) -> Report:
     book = (no_bundle(b) if isinstance(b, PlainBrief)
             else outline_ready(b, cfg) + chapter_one_ready(b))
     r.writer = _sorted(bible_ready(b, cfg) + brief_ready(b, secs) + book
-                       + lengths_ready(b, text))
+                       + lengths_ready(b, strip_author_notes(text)))
     return r
 
 

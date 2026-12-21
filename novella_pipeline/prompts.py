@@ -23,7 +23,7 @@ from story_pipeline import bibles, genres
 from story_pipeline.config import prompt_text
 
 from . import lengths
-from .bundle import Bundle, strip_comments
+from .bundle import Bundle, agent_brief, strip_comments
 from .parsing import EDITOR_SECTIONS, WRITER_SECTIONS
 
 PROMPTS_DIR = Path(__file__).parent / "prompts"
@@ -126,7 +126,7 @@ def canon_block(b: Bundle, cfg: dict) -> str:
     bible = bible_of(b, cfg)
     if bible:
         parts.append(_tag("series_bible", series_bible(bible)))
-    parts.append(_tag("story_brief", strip_comments(_read(b.brief_path))))
+    parts.append(_tag("story_brief", agent_brief(_read(b.brief_path))))
     parts.append(_tag("outline", _read(b.outline_path)))
     return "\n\n".join(parts)
 

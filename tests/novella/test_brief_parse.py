@@ -129,7 +129,8 @@ def test_novella_section_sorted_into_the_template(notes_file):
     assert r.sections["Genre"] == "fantasy" and r.derived == {"Genre": "named in the text"}
     assert set(r.empty) == {"Promise to the Reader", "Central Conflict and Stakes", "Setting",
                             "Tone", "Point of View and Tense",
-                            "Open Questions This Book May Settle"}
+                            "Open Questions This Book May Settle",
+                            "Chapter Ideas", "Story Items", "Author's Notes"}
     assert r.unplaced == [("The lantern list", "- the chapel lantern\n- the ferry lantern"),
                           ("Still to decide", "Whether Bram has a sister.")]
     assert r.intro.startswith("A standalone cozy fantasy novel")

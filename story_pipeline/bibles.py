@@ -249,7 +249,11 @@ def _slug(text: str) -> str:
 # `##` sections that are for you, not the agents. They live in the working draft
 # (`<name>.draft.md`) and `bible promote` drops them; if one is hand-added to a
 # bible anyway, `prompt_block` still keeps it away from every agent.
-WORKING_ONLY = ("open questions", "minor names register", "changelog")
+# Author's Notes is also a section of every story brief, where `strip_author_notes`
+# keeps it from the agents by the same rule.
+AUTHOR_NOTES = "Author's Notes"
+AUTHOR_NOTES_KEYS = ("author s notes", "author notes")      # as `heading_key` gives them
+WORKING_ONLY = ("open questions", "minor names register", "changelog") + AUTHOR_NOTES_KEYS
 
 # Sent to the ideator and nobody else: seeds for what a story could be about are
 # useful when choosing one and noise when writing or judging one.
@@ -286,6 +290,11 @@ def strip_sections(text: str, keys) -> str:
     keep = [chunk for title, chunk in split_sections(text)
             if title is None or heading_key(title) not in keys]
     return re.sub(r"\n{3,}", "\n\n", "\n".join(keep)).strip()
+
+
+def strip_author_notes(text: str) -> str:
+    """A brief without its `## Author's Notes`: what any agent may read."""
+    return strip_sections(text, AUTHOR_NOTES_KEYS)
 
 
 def section_body(text: str, key: str) -> str | None:
