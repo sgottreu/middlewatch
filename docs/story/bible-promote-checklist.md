@@ -61,7 +61,7 @@ If one heading covers two people, name who each line is for: `- Gender (Tess Rid
 
 ## Never sent to agents (fine to keep, the converter drops them)
 
-`## Open Questions`, `## Minor Names Register`, `## Changelog`. Park undecided things in Open Questions.
+`## Open Questions`, `## Minor Names Register`, `## Changelog`, `## Author's Notes`. Author's Notes are ideas for you alone to pull in later; a story brief has the same section, so copy it across as it is. Park undecided things in Open Questions.
 
 ---
 

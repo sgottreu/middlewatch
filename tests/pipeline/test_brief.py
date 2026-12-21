@@ -79,7 +79,8 @@ def ideate(monkeypatch, mini):
 def test_template_sections_and_guidance():
     headings = [h for h, _ in brief.BRIEF_SECTIONS]
     assert headings == ["Genre", "Length", "Series Bible", "Premise", "Promise to the Reader",
-                        "Main Characters", "Setting", "Tone", "Intended Ending"]
+                        "Main Characters", "Setting", "Tone", "Intended Ending",
+                        "Author's Notes"]
     assert all(g.strip() for _, g in brief.BRIEF_SECTIONS)
     md = brief.brief_md()
     for h, g in brief.BRIEF_SECTIONS:

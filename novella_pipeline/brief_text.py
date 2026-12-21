@@ -29,6 +29,7 @@ SECTION_ALIASES = {
                     "world's rules", "magic", "the magic", "magic system",
                     "the magic system", "how magic works", "how the magic works"),
     # The audio-story brief's settings (story_pipeline.brief).
+    "Author's Notes": ("author notes",),
     "Length": ("runtime", "running time", "duration"),
     "Series Bible": ("bible", "series"),
 }

@@ -15,6 +15,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from .bibles import AUTHOR_NOTES, AUTHOR_NOTES_KEYS, heading_key
+
 # Settings: the value is on the section's first line. Each maps to a flag of
 # `new`; see `settings()`.
 SETTING_SECTIONS: list[tuple[str, str]] = [
@@ -43,7 +45,14 @@ NOTE_SECTIONS: list[tuple[str, str]] = [
     ("Intended Ending", "How the story ends, if you know."),
 ]
 
-BRIEF_SECTIONS: list[tuple[str, str]] = SETTING_SECTIONS + NOTE_SECTIONS
+# For Scott alone: saved with the brief, never passed to the ideator.
+AUTHOR_SECTIONS: list[tuple[str, str]] = [
+    (AUTHOR_NOTES, "Notes for you alone: ideas to pull in later, things to "
+     "remember. No agent ever sees this section. Move a note into another section "
+     "to use it."),
+]
+
+BRIEF_SECTIONS: list[tuple[str, str]] = SETTING_SECTIONS + NOTE_SECTIONS + AUTHOR_SECTIONS
 
 _COMMENT = re.compile(r"<!--.*?-->", re.S)
 _HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
@@ -145,12 +154,14 @@ def intro(text: str) -> str:
 def notes(secs: dict[str, str], lead: str = "") -> str | None:
     """Every filled-in section that is not a setting, as Markdown for the
     ideator, after `lead` (the text under the title). Sections the template
-    does not have are kept too: nothing written in the brief is dropped. None
-    when there is nothing to say."""
+    does not have are kept too: nothing written in the brief is dropped but
+    Author's Notes, which are not for an agent. None when there is nothing to
+    say."""
     skip = {h.lower() for h, _ in SETTING_SECTIONS}
     parts = [lead.strip()] if (lead or "").strip() else []
     parts += [f"### {k}\n\n{v}" for k, v in secs.items()
-              if k.lower() not in skip and v]
+              if k.lower() not in skip and v
+              and heading_key(k) not in AUTHOR_NOTES_KEYS]
     return "\n\n".join(parts) or None
 
 

@@ -359,7 +359,8 @@ def test_section_body():
 
 
 def test_section_constants():
-    assert bibles.WORKING_ONLY == ("open questions", "minor names register", "changelog")
+    assert bibles.WORKING_ONLY == ("open questions", "minor names register", "changelog",
+                                  "author s notes", "author notes")
     assert bibles.IDEATOR_ONLY == ("story ideas",)
 
 

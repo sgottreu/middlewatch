@@ -28,7 +28,7 @@ from typing import Any, Callable
 from story_pipeline import llm, spend
 
 from . import lengths, prompts
-from .bundle import Bundle, NovellaError, brief_body, strip_comments
+from .bundle import Bundle, NovellaError, agent_brief, brief_body
 from .prompts import _read, _tag
 from .workflow import Stage
 
@@ -76,7 +76,7 @@ def user_prompt(b: Bundle, cfg: dict, note: str = "") -> str:
     if bible:
         # ideator=True: Story Ideas reach the outliner, as they reach the story ideator.
         parts.append(_tag("series_bible", prompts.series_bible(bible, ideator=True)))
-    parts.append(_tag("story_brief", strip_comments(_read(b.brief_path))))
+    parts.append(_tag("story_brief", agent_brief(_read(b.brief_path))))
     outline = _read(b.outline_path)
     if _has_body(outline):
         parts.append(_tag("outline_notes", outline))
@@ -95,7 +95,7 @@ def user_prompt(b: Bundle, cfg: dict, note: str = "") -> str:
 
 def check_ready(b: Bundle, cfg: dict) -> None:
     """Refuse before any spend: a brief with nothing in it, or a missing bible."""
-    if not _has_body(_read(b.brief_path)):
+    if not _has_body(agent_brief(_read(b.brief_path))):
         raise NovellaError("Write the brief first: the outliner plans from it.")
     prompts.bible_of(b, cfg)
 
