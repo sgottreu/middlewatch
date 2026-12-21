@@ -138,7 +138,8 @@ def _response(cfg: dict, r: brief_parse.Parsed, settings: dict | None = None) ->
         out["fields"] = []
         return out
     out["fields"] = _fields(r, r.form)
-    whole = "\n".join([r.intro] + list(r.sections.values()))
+    whole = "\n".join([r.intro] + [v for h, v in r.sections.items()
+                                  if h != bibles.AUTHOR_NOTES])
     if r.form == "novella":
         out["settings"] = {"length": _novella_length(whole) or nlengths.DEFAULT_LENGTH,
                            "genre": genre_of(r.sections.get("Genre", "")),
@@ -227,7 +228,7 @@ def _audio_findings(cfg: dict, sections: dict[str, str]) -> list[dict]:
                     "message": "need a --genre, or a --bible that declares one"})
     for h, _ in audio_brief.BRIEF_SECTIONS:
         if not sections.get(h):
-            optional = h in ("Length", "Series Bible") or (h == "Genre" and bible)
+            optional = h in ("Length", "Series Bible", bibles.AUTHOR_NOTES) or (h == "Genre" and bible)
             out.append({"error": False, "where": h, "fix": "",
                         "message": "empty" + (" (optional)" if optional else "")})
     return out

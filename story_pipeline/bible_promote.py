@@ -14,7 +14,7 @@ the one road from the first to the second:
                                -> the frontmatter
     prose sections             -> the body, in draft order
     Story Ideas                -> the body, where only the ideator sees it
-    Open Questions, the Minor Names Register, Changelog
+    Open Questions, the Minor Names Register, Changelog, Author's Notes
                                -> dropped: working notes, never sent to an agent
 
 What it never touches: a `voice` or `portrait` already in `<name>.md` (casting

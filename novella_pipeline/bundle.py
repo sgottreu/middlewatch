@@ -30,6 +30,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from story_pipeline.bibles import AUTHOR_NOTES, strip_author_notes
+
 from . import lengths
 from .workflow import (Stage, TransitionError, can_approve, can_draft, can_edit,
                        can_review, send_back, stage_after_edit)
@@ -88,6 +90,16 @@ BRIEF_SECTIONS: list[tuple[str, str]] = [
     ("Open Questions This Book May Settle",
      "Questions the series bible keeps open that this book is allowed to answer, "
      "one per line, and how. The agents leave every other open question alone."),
+    ("Chapter Ideas", "What could be a chapter, in a rough order, one per line. "
+                      "Ideas, not a fixed plan: the outliner may use, merge or "
+                      "reorder them."),
+    ("Story Items",
+     "Unique objects that matter to the story, such as a book, a map or an "
+     "heirloom. Not characters. One `### Name` per item, with what it is, whose "
+     "it is, its story, and what happens with it in the book."),
+    (AUTHOR_NOTES, "Notes for you alone: ideas to pull in later, things to "
+     "remember. No agent ever sees this section. Move a note into another section "
+     "to use it."),
 ]
 
 _COMMENT = re.compile(r"<!--.*?-->", re.S)
@@ -97,6 +109,12 @@ def strip_comments(text: str) -> str:
     """Markdown without its HTML comments (the brief's guidance notes)."""
     out = _COMMENT.sub("", text or "")
     return re.sub(r"\n{3,}", "\n\n", out)
+
+
+def agent_brief(text: str) -> str:
+    """A brief as an agent may read it: no guidance notes, no Author's Notes.
+    Every prompt that carries the brief goes through here."""
+    return strip_author_notes(strip_comments(text))
 
 
 def brief_body(text: str) -> bool:

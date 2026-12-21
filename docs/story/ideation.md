@@ -41,7 +41,7 @@ into the note, and a file keeps the brief around to re-run later.
 one, with a guidance note under each heading. Its Genre (`genre / subgenre`),
 Length and Series Bible sections stand in for those flags, and a flag given on
 the command line still wins. Text under the title leads the notes, and every
-other filled-in section follows it,
+other filled-in section follows it except Author's Notes, which no agent sees,
 so `--brief` is refused alongside `--notes` or `--notes-file`. An unknown genre
 or length in the brief fails with the same error as the flag; an empty one is
 the flag left out. The template is `BRIEF_SECTIONS` in `story_pipeline/brief.py`.

@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import Any
 
 from story_pipeline import llm, spend
+from story_pipeline.bibles import AUTHOR_NOTES
 from story_pipeline.bundle import slugify
 
 from . import brief_parse
@@ -78,7 +79,7 @@ def request_from(body: dict) -> dict:
     from .brief_file import GUIDES
     sections = [{"heading": h, "guide": GUIDES[form][h],
                  "text": str(fields.get(h) or "").replace("\r\n", "\n").strip()}
-                for h in brief_parse.TEMPLATES[form]]
+                for h in brief_parse.TEMPLATES[form] if h != AUTHOR_NOTES]
     unplaced = [{"heading": str(u.get("heading") or "").strip(),
                  "text": str(u.get("text") or "").replace("\r\n", "\n").strip()}
                 for u in (body.get("unplaced") or []) if isinstance(u, dict)]

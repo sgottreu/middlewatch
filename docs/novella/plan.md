@@ -201,7 +201,8 @@ ending, then every chapter's beats under *Source Story Beats*. Central conflict
 and stakes, world rules, tone, point of view and open questions are left for
 Scott, holding only their guidance note. Guidance notes are HTML comments: they
 don't count as body for the outliner's "Write the brief first" check, and
-they are stripped before the brief reaches any agent. `manifest.source_story` records
+they are stripped before the brief reaches any agent, as is the whole
+*Author's Notes* section (`bundle.agent_brief`). `manifest.source_story` records
 path, arc, slug, title and length. The story is never written.
 
 **CLI.** `expand stories/<arc>/<slug> [--series --title --slug --target-words]`

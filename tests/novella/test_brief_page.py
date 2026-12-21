@@ -156,7 +156,8 @@ def test_parse_pasted_section_guesses_novella(client, repo_root, no_paid):
     assert all(f[h]["guide"] for h in f)
     empty = {h for h, x in f.items() if not x["text"]}
     assert empty == {"Promise to the Reader", "Central Conflict and Stakes", "Setting", "Tone",
-                     "Point of View and Tense", "Open Questions This Book May Settle"}
+                     "Point of View and Tense", "Open Questions This Book May Settle",
+                            "Chapter Ideas", "Story Items", "Author's Notes"}
     assert d["unplaced"] == [{"heading": "The lantern list", "text": "- the chapel lantern"}]
     c = d["check"]
     assert c["form"] == "novella" and c["blocked"]
