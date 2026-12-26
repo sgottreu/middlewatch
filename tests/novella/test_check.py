@@ -431,6 +431,25 @@ def test_plain_brief_length(cfg, ideas_file):
     assert any("--length short-novel" in f.fix for f in r.writer if f.where == "outline")
 
 
+def _new_command(r) -> str:
+    fix = next(f.fix for f in r.writer if f.where == "outline")
+    return fix.split("`")[1]
+
+
+def test_new_command_with_a_bible_leaves_the_series_to_it(cfg, bible, ideas_file):
+    """The bible's series names the folder; the book's title must not (#43)."""
+    r = check.check(check.PlainBrief(ideas_file, "Mirrorvale", bible=bible,
+                                     length="short-novel"), cfg)
+    assert _new_command(r) == ("python3 -m novella_pipeline.cli new --title "
+                               f'"Mirrorvale" --bible {bible} --length short-novel')
+
+
+def test_new_command_without_a_bible_names_the_series(cfg, ideas_file):
+    r = check.check(check.PlainBrief(ideas_file, "Mirrorvale", length="short-novel"), cfg)
+    assert _new_command(r) == ("python3 -m novella_pipeline.cli new --title "
+                               '"Mirrorvale" --series "Mirrorvale" --length short-novel')
+
+
 def test_cli_length_refused_for_a_bundle(complete, capsys):
     with pytest.raises(SystemExit):
         run(complete.root, "--length", "short-novel")
