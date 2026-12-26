@@ -452,12 +452,14 @@ def outline_ready(b: Bundle, cfg: dict) -> list[Finding]:
 
 def no_bundle(b: PlainBrief) -> list[Finding]:
     """A plain brief has no outline, chapters or pinned target yet."""
-    series = f' --series "{b.title}"'
-    bible = f" --bible {b.pinned('bible')}" if b.pinned("bible") else ""
+    # `new` takes the series from the bible. Naming the book there instead would
+    # put each book of a series in its own novellas/<series>/ folder.
+    home = (f" --bible {b.pinned('bible')}" if b.pinned("bible")
+            else f' --series "{b.title}"')
     length = f" --length {b.pinned('length')}"
     return [Finding(True, "outline", "no bundle yet, so no outline and no chapter 1",
                     f'Create it with `python3 -m novella_pipeline.cli new --title '
-                    f'"{b.title}"{series}{bible}{length}`, put this brief in '
+                    f'"{b.title}"{home}{length}`, put this brief in '
                     "its brief.md, then run the outliner (paid) or add chapters "
                     "with `cli beats`.")]
 
