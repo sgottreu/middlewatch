@@ -218,9 +218,13 @@ Books tabled for later:
 
 ## Supporting Cast
 
-- Ottoline "Otty" Brightwell: the late librarian, who died about a year before Della arrives; never seen, known through her strange filing system
-- Kit Doyle: Hester's teenage son
-- Gideon and Rosie Tamworth: farmer and his wife, with their kids
-- Silas Dunham: old man with the mill pond ledger
-- Ned: Jory's apprentice
-- Ianthe: traveller passing through with pressed flowers
+- Ottoline "Otty" Brightwell: the late librarian, who died at 61, about a year before Della arrives; never seen, known through her strange filing system. Remembered as a small, brisk woman with ink-stained fingers and white hair pinned up with whatever was handy, often a pencil.
+- Kit Doyle (age 15): Hester's son. Lanky and still growing into his height, with his mother's auburn hair. His sleeves are always a little too short, and he goes quiet when his dad comes up.
+- Gideon Tamworth (age 42): farmer, married to Rosie. A big, broad, sunburnt man with thinning sandy hair and a patched work coat. He's hopeless at keeping a secret, which shows all over his face.
+- Rosie Tamworth (age 40): farmer, married to Gideon. Round-faced and quick-moving, with dark curls escaping from a kerchief and flour on her apron more often than not. She notices everything, which makes borrowing her recipe book risky.
+- Nell Tamworth (age 13): Gideon and Rosie's eldest. The organised one, with her mother's dark curls in a tight plait. She runs the secret recipe plan and has a list for everything.
+- Barnaby Tamworth (age 10): "Barney" to his sisters. Sandy-haired and sturdy like Gideon, and just as bad at keeping a secret. He nearly gives the game away at least once.
+- Posy Tamworth (age 6): the youngest. Small, curly-haired and usually sticky, with a missing front tooth. She insists on adding a recipe of her own, and it's mostly jam.
+- Silas Dunham (age 74): old man with the mill pond ledger. Thin and a little stooped, with wild white eyebrows and a walking stick he uses mostly for pointing. He wears the same good black coat every day, brushed clean and shiny at the elbows.
+- Ned (age 16): Jory's apprentice. Short and wiry, with cropped dark hair, soot on his face and a leather apron a size too big. He's eager, asks too many questions, and thinks the world of Jory.
+- Ianthe (age 29): traveller passing through with pressed flowers. Tall and brown from the sun, with a long dark braid, a faded green cloak and wildflowers tucked into her hatband. She's warm and easy to talk to, but always half ready to leave.
